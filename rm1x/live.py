@@ -137,7 +137,7 @@ def run(out, folder=FOLDER, say=print):
             except _Switch as e:
                 if str(e) == 'stop':
                     raise
-                for ch in range(len(TRACKS)):           # end the notes, and continue exactly at this bar
+                for ch in range(12):                    # end the notes, and continue exactly at this bar
                     out.send(bytes([0xb0 | ch, 123, 0]))
                 start = bar_time
     except _Switch:

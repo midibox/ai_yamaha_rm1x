@@ -1,7 +1,7 @@
 """General MIDI version of a song, for all who don't have an RM1x."""
-from .drums import ROLES
+from .drums import ROLES, kit_notes
 from .music import SongError
-from .song import BAR, LETTERS, PPQ, SECTION_BARS, TRACKS, MIX, Event, Note, clamp
+from .song import BAR, KITS, LETTERS, PPQ, SECTION_BARS, TRACKS, MIX, Event, Note, clamp
 
 DRUMS = dict(kick=36, snare=38, clap=39, chh=42, ohh=46, crash=49, shaker=70, rim=37, cowbell=56,
              conga=62, bongo=60, claves=75, tom=45, ride=51, zap=76)
@@ -19,6 +19,9 @@ DELAY = PPQ * 3 // 4                                    # dotted 8th, as on the 
 def arrangement(song, letters=LETTERS):
     """-> (events, length in bars); the first bar contains the setup as in the RM1x version"""
     drum = {song.kit[r]: DRUMS[r] for r in reversed(list(ROLES)) if r in song.kit}
+    if song.second_kit:
+        second = kit_notes(KITS['126/%d' % song.second_kit[2]])
+        drum2 = {second[r]: DRUMS[r] for r in reversed(list(ROLES)) if r in second}
     setup = [bytes([0xf0, 0x7e, 0x7f, 9, 1, 0xf7])]     # GM on
 
     def channel(ch, program, volume, pan, reverb):
@@ -28,7 +31,7 @@ def arrangement(song, letters=LETTERS):
     for t in TRACKS[4:]:
         name = song.voices[t][3].lower()
         program = next(p for part, p in PROGRAMS[t] if part.lower() in name)
-        volume, pan, reverb, _ = MIX[t]
+        volume, (_, pan, reverb, _) = song.volume[t], MIX[t]
         channel(CHANNEL[t], program, volume, pan, reverb + 12)
         if t in ECHO and song.echo and (t == 'lead' or song.counter):
             channel(ECHO[t][0], program, volume, ECHO[t][1], reverb + 24)
@@ -44,7 +47,8 @@ def arrangement(song, letters=LETTERS):
             ch = CHANNEL[t]
             for e in song.sections[letter][t]:
                 if isinstance(e, Note):
-                    n = drum.get(e.note, e.note) if ch == 9 else e.note
+                    names = drum2 if song.channel(t, letter) > 7 else drum
+                    n = names.get(e.note, e.note) if ch == 9 else e.note
                     a = begin + e.tick
                     notes.setdefault((ch, n), []).append((a, a + e.gate, e.vel))
                     if t in ECHO and (t == 'lead' or song.counter):

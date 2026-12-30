@@ -53,7 +53,8 @@ MULTI). The RM1x is the clock master, the computer follows it.
 |---|---|---|---|---|---|---|---|---|---|
 | | Setup | A Intro | B Groove | C Lead | D Full | E Break | F Groove 2 | G Full 2 | H Peak |
 
-Tracks: 1 kick, 2 snare/clap, 3 hi-hats/cymbals, 4 percussion, 5 bass, 6 lead, 7 stab, 8 pad.
+Tracks: 1 kick, 2 snare/clap, 3 hi-hats/cymbals, 4 percussion, 5 bass, 6 lead, 7 stab, 8 pad. Songs with a second kit
+also use 9-12 for the drums (recording not tested yet).
 
 To get patterns, copy the phrases with pattern job 23 (Get Phrase). `phrases` prints the measures, the
 voices, and which phrase belongs to which track and section. The job doesn't copy voices: select them in
@@ -111,6 +112,13 @@ the VOICE submode. Single phrases can also be recorded directly:
 - **lead slides**: `legato` (default, only the pitch glides) or `struck` (every note is struck, for sounds which fade out quickly).
 - **lead filter**: -64 (dark) to 63 (bright), default 0.
 - **stab** and **pad** can be `none`.
+- **`<track>` volume**: 0-127, e.g. `bass volume = 64`. Defaults: kick 112, snare 96, hats 80, perc 76, bass 104, lead 82, stab 74, pad 64.
+  General MIDI files have one common volume for all drums.
+- **`<track>` sections**: the track only plays in these sections, e.g. `bass sections = DFGH` for a late entry, or `none`. It can't add
+  a track to a section where the arrangement has none.
+
+- **second kit**: another drum kit, on the MIDI channels 9-12. `<track>` second kit: the sections in which this track uses it,
+  e.g. `second kit = SE Kit`, `perc second kit = EFGH`, `snare second kit = GH` for a slow change of the drum sounds.
 
 To play exactly what is written, without variations (see `songs/sid_v2_replicas.txt`):
 
@@ -118,9 +126,10 @@ To play exactly what is written, without variations (see `songs/sid_v2_replicas.
 - **lead octave**: root of the lead in octaves above the bass, otherwise it is selected automatically.
 - **drums** with eight indented lines, for the sections A-H. Each line has eight grids with 16 characters: kick, snare,
   hi-hat, shaker, percussion, blip, effect, tom. `X` loud, `o` soft, `2` second sound (clap, open hi-hat, ride, crash).
-  D plays grid line C three times, then its own; H plays line G in the bars 2 and 3.
+  D plays grid line C three times, then its own; H plays line G in the bars 2 and 3. Or 32 lines, one for every bar.
 
-Lead notes and chords which clash with the bass are adjusted automatically.
+Lead notes and chords which clash with the bass are adjusted automatically. Stab and pad are not compared with each other:
+`check` only shows a hint if many stabs are a semitone away from the pad.
 
 ## Files
 

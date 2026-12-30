@@ -44,10 +44,18 @@ If the user wants to use another groovebox, synthesizer or DAW, extend the scrip
        python -m rm1x cue  <number> -s BCDEFGH
 
    Read the output of the background task once: errors like "no RM1x found" are shown there.
+   Hints about stabs which rub against the pad: use chords which share notes, e.g. 1 and 3 instead of 1 and 6.
 5. Answer briefly: number, name, style, key, tempo, voices, idea. You can't hear the result: say what
    you wrote, never claim that it sounds good, and ask what to change.
 
 After changes of the Python code restart the player (`cue --stop`, then `live`). Only one player can run. Leave it running until the user wants to stop, and stop it with `cue --stop`.
+
+**"Sounds like" a known song or artist:** take over the character (tempo, kind of sounds, density, arrangement), but write new
+melodies, riffs and chord sequences, never transcribe the original. Say this once. If the user asks to get closer, change
+sounds, mix and arrangement.
+
+**Private songs:** if a song should not be published, write it to `private/<topic>.txt` (ignored by git) without a number, and play
+it with file and position: `live private/<topic>.txt 2`. MIDI files of it belong there, too. Never mention it in published files.
 
 ## Numbers
 
@@ -66,11 +74,24 @@ played (`status`). Use number and name in your answers.
 | second melody instead of chords | `counter` and `counterfill` instead of `stab` (goa, trance) |
 | notes of the lead seem to be skipped | `lead slides = struck`: use it for all leads which fade out quickly, e.g. SyncLd1, SyncLd2 |
 | lead darker or brighter | `lead filter = -64..63` (steps of about 20) |
+| louder or quieter track | `<track> volume = 0..127` (defaults in `docs/SCRIPTS.md`) |
+| track enters later, "start with drums only" | `<track> sections = DFGH` for every track which has to wait |
+| drum sounds which change slowly | `second kit`, and the sections for each drum track; `drums` with 32 lines varies every bar |
 | more or less echo | `echo = 0..127` in the song (default 44) |
 | longer, slow development | repeat letters: `-s ABBCCDDEFFGGGHH` |
 | replica of an existing pattern | literal bars and `drums` grids, see `docs/SCRIPTS.md`. Never change its notes |
 | other drums or variations | new name, e.g. "Night Convoy II" |
 | "I like it" | keep the song. For a variation of a favourite add a new song, don't change the old one |
+
+Work in small steps, one change per remark, and let the player run:
+
+- **Unclear wish for a sound** ("other drums", "not nice"): offer three versions which differ only in this one thing, as separate songs with
+  the same notes. Start with a short selection of sections where it is heard well, and switch with "next version". Explain the
+  difference in a table. Then put the choice into the song.
+- **Something disturbs, but it isn't clear what:** name the tracks and what they play, mute the most likely one
+  (`cue -t -stab --now`), and ask if it's better. Remove it from the song only after the answer.
+- **No melody:** the lead can play effects: bank 63/6 of the voices has e.g. Wind, Steam, Siren, Takeoff. Use few long notes.
+- The first intro is quiet for a long time if tracks enter late: tell the user when something new is coming.
 
 Tracks: kick, snare, hats, perc, bass, lead, stab, pad. Search voices with `python -m rm1x voices <text>`.
 

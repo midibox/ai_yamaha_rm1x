@@ -40,7 +40,7 @@ def section_name(song, letter):
 
 def only(events, tracks):
     """events of the selected tracks; system exclusive messages stay"""
-    ch = {TRACKS.index(t) for t in tracks}
+    ch = {TRACKS.index(t) for t in tracks} | {TRACKS.index(t) + 8 for t in tracks if t in TRACKS[:4]}     # second kit
     return [e for e in events if e.data[0] >= 0xf0 or e.data[0] & 15 in ch]
 
 
@@ -165,8 +165,8 @@ def cmd_record(o):
         if not s.sections[letter][tracks[0]]:
             raise SongError(f'the track {tracks[0]} is empty in section {letter}')
         events, bars = s.events(letter, tracks), SECTION_BARS
-        msb, lsb, program, name = s.voices[tracks[0]]
-        steps = [f'PATTERN mode: select the user style, section and track {TRACKS.index(tracks[0]) + 1}, length {bars}',
+        msb, lsb, program, name = s.voice(tracks[0], letter)
+        steps = [f'PATTERN mode: select the user style, section and track {s.channel(tracks[0], letter) + 1}, length {bars}',
                  f'voice {name}: bank {msb}/{lsb}, program {program}', 'press REC, recording type REPL, loop OFF']
     else:
         events, bars = s.arrangement()
@@ -220,14 +220,17 @@ def cmd_phrases(o):
     number = {}
     for i, t, first, letters in rows:
         begin = 2 + LETTERS.index(first) * SECTION_BARS
-        msb, lsb, program, name = s.voices[t]
+        msb, lsb, program, name = s.voice(t, first)
         voice = f'{name} ({msb}/{lsb}/{program})'
-        print(f'US {i:03}  {TRACKS.index(t) + 1} {t:9} {begin:03}-{begin + SECTION_BARS - 1:03}    {voice:25} {" ".join(letters)}')
+        print(f'US {i:03}  {s.channel(t, first) + 1:2} {t:9} {begin:03}-{begin + SECTION_BARS - 1:03}    {voice:25} {" ".join(letters)}')
         number.update({(t, x): i for x in letters})
     print('\nPATCH screen: phrase per track and section\n\n              ' + ' '.join(f'{t:>5}' for t in TRACKS))
     for letter in LETTERS:
         cells = ' '.join(f'{number.get((t, letter)) or "-":>5}' for t in TRACKS)
         print(f'{letter} {section_name(s, letter):12}{cells}')
+    if s.second_kit:
+        print(f'\nPhrases with the second kit {s.second_kit[3]} belong to the tracks 9-12: '
+              + ', '.join(f'{t} in {" ".join(x for x in LETTERS if x in s.second[t])}' for t in TRACKS[:4] if s.second[t]))
 
 
 def cmd_export(o):

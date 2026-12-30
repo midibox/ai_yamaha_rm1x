@@ -139,7 +139,7 @@ def send_setup(out, messages):
     time.sleep(0.2)
 
 
-def silence(out, channels=range(8)):
+def silence(out, channels=range(12)):
     """stop all notes, and back to neutral portamento, filter and poly mode"""
     for ch in channels:
         for cc, v in ((123, 0), (120, 0), (65, 0), (74, 64), (71, 64), (127, 0)):

@@ -96,7 +96,9 @@ def find_voice(name, drum=False):
 class Song:
     """sections: {letter: {track: [Note or Control]}}, ticks count from the start of the section"""
     FIELDS = set('style key bpm swing kit bass bassfill lead leadfill stab pad counter counterfill echo drums number'.split() + ['lead octave', 'lead slides', 'lead filter']
-                 + [f'{t} voice' for t in ('bass', 'lead', 'stab', 'pad', 'counter')])
+                 + [f'{t} voice' for t in ('bass', 'lead', 'stab', 'pad', 'counter')]
+                 + [f'{t} {k}' for t in TRACKS for k in ('volume', 'sections')]
+                 + ['second kit'] + [f'{t} second kit' for t in TRACKS[:4]])
 
     def __init__(self, name, fields):
         self.name = name
@@ -138,6 +140,7 @@ class Song:
             raise SongError('lead slides: expected legato or struck')
         self.lead_filter = int(self._number(f, 'lead filter', 0, -64, 63))
         self.legato = f.get('lead slides') != 'struck'
+        self.volume = {t: int(self._number(f, f'{t} volume', MIX[t][0], 0, 127)) for t in TRACKS}
         self.echo = self._number(f, 'echo', 44, 0, 127)
         self.rng = random.Random('rm1x ' + self.name)   # the same name gives the same result
         self.voices = {t: find_voice(f.get('kit', st['kit']), True) for t in TRACKS[:4]}
@@ -148,6 +151,14 @@ class Song:
         self._drums()
         self.literal_drums = self._drum_lines(f)
         self.sections = {s[0]: self._section(*s) for s in LAYOUTS.get(self.style, SECTIONS)}
+        self._second_kit(f)
+        for t in TRACKS:                                # tracks which don't play in all sections of the layout
+            letters = f.get(f'{t} sections', LETTERS)
+            letters = '' if letters == 'none' else letters or '?'
+            if set(letters) - set(LETTERS):
+                raise SongError(f'{t} sections: expected letters of {LETTERS}, or none')
+            for letter in set(LETTERS) - set(letters):
+                self.sections[letter][t] = []
 
     # ---- material
 
@@ -242,19 +253,50 @@ class Song:
         self.perc = rng.choice(drums.PERC)
         self.fill = rng.choice(drums.FILLS)
 
+    def _second_kit(self, f):
+        """another kit on the channels 9-12, which replaces the first one for each track in the given sections"""
+        self.second_kit, self.second = None, {t: f.get(f'{t} second kit', '') for t in TRACKS[:4]}
+        if 'second kit' not in f:
+            if any(self.second.values()):
+                raise SongError('missing field: second kit')
+            return
+        for t, letters in self.second.items():
+            if set(letters) - set(LETTERS):
+                raise SongError(f'{t} second kit: expected letters of {LETTERS}')
+        self.second_kit = find_voice(f['second kit'], True)
+        first, self.kit = self.kit, drums.kit_notes(KITS['126/%d' % self.second_kit[2]])
+        if any(role not in self.kit for role in ('kick', 'snare', 'chh', 'ohh')):
+            raise SongError(f'drum kit {self.second_kit[3]} has no kick, snare or hi-hat')
+        for s in LAYOUTS.get(self.style, SECTIONS):
+            other = self._section(*s)
+            for t, letters in self.second.items():
+                if s[0] in letters:
+                    self.sections[s[0]][t] = other[t]
+        self.kit = first
+
+    def channel(self, track, letter):
+        """MIDI channel 0..15 of a track in a section"""
+        return TRACKS.index(track) + (8 if letter in self.second.get(track, '') else 0)
+
+    def voice(self, track, letter):
+        return self.second_kit if self.channel(track, letter) > 7 else self.voices[track]
+
     def _drum_lines(self, f):
-        """eight lines (sections A..H) with eight grids: kick snare hats shaker perc blip effect tom"""
+        """eight lines (sections A..H), or 32 lines (every bar), with eight grids: kick snare hats shaker perc blip effect tom"""
         lines = [x.split() for x in self._lines(f, 'drums')]
         if not lines:
             return None
-        if len(lines) != 8 or any(len(x) != 8 or any(len(g) != 16 or set(g) - set('Xo2.') for g in x) for x in lines):
-            raise SongError('drums: 8 lines with 8 grids expected, every grid with 16 characters (X o 2 .)')
+        if len(lines) not in (8, 32) or any(len(x) != 8 or any(len(g) != 16 or set(g) - set('Xo2.') for g in x) for x in lines):
+            raise SongError('drums: 8 or 32 lines with 8 grids expected, every grid with 16 characters (X o 2 .)')
         return lines
 
     def _play_drum_lines(self, letter):
         """fill only in the last bar, crash of the last pattern also in the first one"""
         kit, out, k = self.kit, {t: [] for t in TRACKS[:4]}, LETTERS.index(letter)
-        for bar, i in enumerate(dict(D=(2, 2, 2, 3), H=(7, 6, 6, 7)).get(letter, (k,) * SECTION_BARS)):
+        order = dict(D=(2, 2, 2, 3), H=(7, 6, 6, 7)).get(letter, (k,) * SECTION_BARS)
+        if len(self.literal_drums) == 32:
+            order = range(k * SECTION_BARS, (k + 1) * SECTION_BARS)
+        for bar, i in enumerate(order):
             kick, snare, hats, shaker, perc, blip, effect, tom = self.literal_drums[i]
             second = [''.join(c if c == '2' else '.' for c in g) for g in (shaker, tom)]    # ride, crash
             shaker, tom = shaker.replace('2', '.'), tom.replace('2', '.')
@@ -391,12 +433,14 @@ class Song:
         ms10 = [clamp(60000 / self.bpm * q * 10, 1, 7150) for q in (.5, .75, .75)]      # 1/10 ms
         out = [xg(0x40, 5, 0), xg(0x5a, 1), xg(0x42, *split(ms10[0])), xg(0x44, *split(ms10[1])),
                xg(0x46, *split(ms10[2])), xg(0x48, *split(ms10[1])), xg(0x4a, 0, 88), xg(0x56, 64)]
-        for ch, t in enumerate(TRACKS):
-            msb, lsb, program, _ = self.voices[t]
-            volume, pan, reverb, delay = MIX[t]
+        parts = [(ch, t, self.voices[t]) for ch, t in enumerate(TRACKS)]
+        if self.second_kit:
+            parts += [(ch + 8, t, self.second_kit) for ch, t in enumerate(TRACKS[:4]) if self.second[t]]
+        for ch, t, (msb, lsb, program, _) in parts:
+            volume, (_, pan, reverb, delay) = self.volume[t], MIX[t]
             delay = clamp(delay * self.echo / 44)       # echo = delay send of the lead
             cc = [(0, msb), (32, lsb), None, (7, volume), (10, pan), (11, 127), (1, 0), (91, reverb), (93, 0), (94, delay)]
-            if ch > 3:
+            if t not in TRACKS[:4]:
                 cut, res = (self.st['cut'], self.st['res']) if t == 'bass' else (self.lead_filter if t == 'lead' else 0, 0)
                 mono = t in ('bass', 'lead') or (t == 'stab' and self.counter)
                 cc += [(74, 64 + cut), (71, 64 + res), (72, 64), (73, 64), (75, 64), (5, 34), (65, 0), (126, 1) if mono else (127, 0)]
@@ -407,10 +451,10 @@ class Song:
         """MIDI events of one section, sorted"""
         out = []
         for t in tracks:
-            ch = TRACKS.index(t)
+            ch, prio = self.channel(t, letter), 3 + TRACKS.index(t)
             for e in self.sections[letter][t]:
                 if isinstance(e, Note):
-                    out.append(Event(e.tick, 3 + ch, bytes([0x90 | ch, e.note, e.vel])))
+                    out.append(Event(e.tick, prio, bytes([0x90 | ch, e.note, e.vel])))
                     out.append(Event(e.tick + e.gate, 1, bytes([0x90 | ch, e.note, 0])))
                 else:
                     out.append(Event(e.tick, 0, bytes([0xb0 | ch, e.cc, e.value])))
@@ -437,9 +481,9 @@ class Song:
         for letter in LETTERS:
             for t in TRACKS:
                 if self.sections[letter][t]:
-                    found.setdefault((t, tuple(self.sections[letter][t])), []).append(letter)
-        order = sorted(found.items(), key=lambda x: (TRACKS.index(x[0][0]), x[1]))
-        return [(i + 1, t, letters[0], letters) for i, ((t, _), letters) in enumerate(order)]
+                    found.setdefault((t, tuple(self.sections[letter][t]), self.channel(t, letter)), []).append(letter)
+        order = sorted(found.items(), key=lambda x: (x[0][2], x[1]))
+        return [(i + 1, t, letters[0], letters) for i, ((t, *_), letters) in enumerate(order)]
 
 
 def catalog(folder=None):

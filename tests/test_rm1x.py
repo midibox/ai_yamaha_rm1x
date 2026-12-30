@@ -149,6 +149,47 @@ class Songs(unittest.TestCase):
         self.assertEqual(s.sections['D']['lead'][0].value, 40)
         self.assertRaises(SongError, Song, 'x', fields(**{'lead filter': '80'}))
 
+    def test_volume_and_sections(self):
+        s, normal = Song('x', fields(**{'bass volume': '60', 'bass sections': 'DH'})), Song('x', fields())
+        self.assertIn(bytes([0xb4, 7, 60]), s.setup())
+        self.assertIn(bytes([0xb4, 7, 104]), normal.setup())
+        self.assertEqual([k for k in LETTERS if s.sections[k]['bass']], ['D', 'H'])
+        self.assertEqual(s.sections['D'], normal.sections['D'])
+        self.assertRaises(SongError, Song, 'x', fields(**{'bass sections': 'DX'}))
+        s = Song('x', fields(**{'pad sections': 'none'}))
+        self.assertFalse(any(s.sections[k]['pad'] for k in LETTERS))
+        self.assertRaises(SongError, Song, 'x', fields(**{'kick volume': '128'}))
+
+    def test_second_kit(self):
+        extra = {'kit': 'SynthKit', 'second kit': 'SE Kit', 'snare second kit': 'GH', 'hats second kit': 'H'}
+        s, normal = Song('x', fields(**extra)), Song('x', fields(kit='SynthKit'))
+        self.assertEqual(check([s])[0], [])
+        self.assertEqual({(t, x) for t in TRACKS for x in LETTERS if s.channel(t, x) > 7}, {('snare', 'G'), ('snare', 'H'), ('hats', 'H')})
+        self.assertEqual(s.events('D'), normal.events('D'))
+        self.assertEqual({e.data[0] & 15 for e in s.events('H', ['kick', 'snare', 'hats'])}, {0, 9, 10})
+        self.assertIn(bytes([0xc9, 4]), s.setup())
+        self.assertNotIn(bytes([0xc8, 4]), s.setup())
+        self.assertTrue(all(e.data[1] in gm.DRUMS.values() for e in gm.arrangement(s)[0] if e.data[0] == 0x99))
+        self.assertRaises(SongError, Song, 'x', fields(**{'snare second kit': 'GH'}))
+        self.assertRaises(SongError, Song, 'x', fields(**dict(extra, **{'kick second kit': 'X'})))
+
+        same = Song('x', fields(kit='SynthKit', drums='\n'.join([' '.join(['X...X...X...X...'] * 8)] * 8),
+                                **{'second kit': 'SE Kit', 'kick second kit': 'EFGH'}))
+        self.assertEqual([letters for _, t, _, letters in same.phrases() if t == 'kick'], [['A', 'B', 'C', 'D'], ['E', 'F', 'G', 'H']])
+        self.assertEqual((same.voice('kick', 'A')[3], same.voice('kick', 'E')[3]), ('SynthKit', 'SE Kit'))
+
+    def test_hint_for_chords_which_rub(self):
+        for pad, expected in (('6 6 6 6', True), ('1 1 1 1', False)):
+            s = Song('x', fields(key='D1 min', bass='0 . . . ' * 4, bassfill='0 . . .', stab='1 . . . ' * 4, pad=pad))
+            self.assertEqual(any('semitone' in h for h in check([s])[1]), expected)
+
+    def test_drum_line_for_every_bar(self):
+        rest = ' '.join(['................'] * 7)
+        lines = '\n'.join('.' * (i % 16) + 'X' + '.' * (15 - i % 16) + ' ' + rest for i in range(32))
+        s = Song('x', fields(drums=lines))
+        steps = [e.tick // 120 % 16 for x in LETTERS for e in s.sections[x]['kick']]
+        self.assertEqual(steps, [i % 16 for i in range(32)])
+
     def test_all_song_files(self):
         names = []
         for file in sorted(os.listdir(os.path.join(ROOT, 'songs'))):

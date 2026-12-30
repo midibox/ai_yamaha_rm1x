@@ -6,6 +6,20 @@ POLYPHONY = 32
 BYTE_MS = 0.32                                          # 31250 baud
 
 
+def _chord_rub(s):
+    """(stabs which sound together with a pad note a semitone away, all stabs which sound together with the pad)"""
+    rub, hits = set(), set()
+    for letter in LETTERS:
+        stab, pad = ([e for e in s.sections[letter][t] if isinstance(e, Note)] for t in ('stab', 'pad'))
+        for e in stab:
+            for p in pad:
+                if p.tick < e.tick + e.gate and e.tick < p.tick + p.gate:
+                    hits.add((letter, e.tick))
+                    if abs(p.note - e.note) == 1:
+                        rub.add((letter, e.tick))
+    return len(rub), len(hits)
+
+
 def check(songs):
     """-> (errors, hints, statistics per song)"""
     errors, hints, stats = [], [], []
@@ -14,7 +28,7 @@ def check(songs):
     for s in songs:
         def err(text):
             errors.append(f'{s.name}: {text}')
-        kit = KITS['126/%d' % s.voices['kick'][2]]
+        kits = [KITS['126/%d' % v[2]] for v in (s.voices['kick'], s.second_kit) if v]
         length, voices_max, burst_max, changes = SECTION_BARS * BAR, 0, 0, 0
         for letter in LETTERS:
             section, sounding = s.sections[letter], []
@@ -32,7 +46,7 @@ def check(songs):
                     if e.tick + e.gate > length:
                         err(f'section {letter}, {t}: note sounds longer than the section')
                     if t in TRACKS[:4]:
-                        if str(e.note) not in kit:
+                        if str(e.note) not in kits[s.channel(t, letter) // 8]:
                             err(f'section {letter}, {t}: the kit has no sound for note {e.note}')
                     elif (e.note - s.root) % 12 not in s.scale:
                         err(f'section {letter}, {t}: {music.note_name(e.note)} is not in the scale')
@@ -69,5 +83,8 @@ def check(songs):
             hints.append(f'{s.name}: up to {burst_max * BYTE_MS:.0f} ms of MIDI data at one step')
         if s.adjusted > 12:
             hints.append(f'{s.name}: {s.adjusted} melody notes were moved because they clash')
+        rub, hits = _chord_rub(s)
+        if rub * 3 > hits:
+            hints.append(f'{s.name}: {rub} of {hits} stabs are a semitone away from the pad: listen, or change one of the chords')
         stats.append((s, voices_max, burst_max * BYTE_MS))
     return errors, hints, stats

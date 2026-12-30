@@ -12,6 +12,28 @@ This is how "Banyan Signal" was made, one of the examples below. The work is don
 sounds of the RM1x, and plays the song via MIDI. You listen, and say what should be different. There is
 nothing to operate on the device.
 
+A song can also grow step by step, with short remarks while it is playing. This is a real session, slightly
+shortened. The first prompt has been altered on purpose: the names of the artist and the song are only hinted at, to avoid
+copyright problems.
+
+> **You:** generate a song like K... T... E.... E....\
+> *Claude writes its own song with this character: a train-like machine beat, a stoic bass, cold strings*\
+> **You:** more monotonous\
+> **You:** no melody, just nice FX sounds\
+> **You:** there are still chord sounds which don't really fit, which chord tracks do you have?\
+> *Claude lists the two chord tracks, and mutes one of them for comparison*\
+> **You:** the stab sounds were disturbing, remove them\
+> **You:** start with drums first, and add the bassline later with low volume. The drums should be louder!\
+> **You:** please provide 3 different versions for the drum sounds, I will choose the best\
+> **You:** next version\
+> **You:** version 2 and 3 are nice. Play version 2 for 16 measures, thereafter slowly introduce version 3, and vary the beat
+> slightly after each 4 measures\
+> **You:** don't play any chords in this song, it's fitting better\
+> **You:** sounds very nice
+
+You don't need to know the solution, or any technical terms: say what disturbs you, ask what is playing, or let Claude prepare
+several versions to choose from. The final song had not much in common with the first proposal.
+
 ## Getting started
 
 You need Claude Code, Python 3.9 or newer (Windows: 3.11), and an RM1x whose MIDI IN **and** OUT are connected
@@ -42,9 +64,11 @@ result by listening. Songs, styles, live player and MIDI export can be used agai
 | | Examples |
 |---|---|
 | New songs | "a dark acid track with 128 BPM" - "1970s Berlin school" - "three more like that" |
-| Changes | "more squelch on the lead" - "other chord sounds" - "slower and darker" - "more echo" |
+| Changes | "more squelch on the lead" - "other chord sounds" - "slower and darker" - "drums louder" - "no chords" |
+| Arrangement | "start with drums only, and add the bass later" - "vary the beat every 4 measures" |
 | Playing | "without drums" - "only bass and kick" - "go to the break" - "only the peak" - "stop" |
-| Comparing | "play 12" - "play Banyan Signal again" - "three variations of this one" |
+| Comparing | "play 12" - "three variations of this one" - "give me 3 versions of the drum sounds" - "next version" |
+| Experiments | "this one is private, don't publish it": the song is stored in the folder `private`, which git ignores |
 | Sharing | "store it as MIDI file" |
 | Keeping it in the RM1x | "record this one" - see [Recording a song into the RM1x](#recording-a-song-into-the-rm1x) |
 
@@ -56,10 +80,12 @@ electro, electroclash, miami, minimal, dark, rave, SID/chip, and berlin (Berlin 
 A song has eight sections with four bars, from the intro to the peak, and eight tracks: kick, snare, hi-hats, percussion,
 bass, lead, chords or second melody, and pad. Every song is a short text in the folder `songs`, so nothing gets lost.
 
+If you name a known song or artist, Claude takes over the character (tempo, sounds, mood), and writes its own melodies and riffs.
+
 ## Recording a song into the RM1x
 
 What you hear is played by the computer. To play a song without the computer, record it into the Song mode
-of the RM1x. All eight tracks are recorded in one take, which takes about one minute. This is the only task with a few
+of the RM1x. All tracks are recorded in one take, which takes about one minute. This is the only task with a few
 button presses, because REC can't be pressed via MIDI.
 
 **Once: prepare the RM1x**
@@ -88,6 +114,7 @@ only the bass. Then save the song to floppy disk, if you want to keep it safe.
 | Section | setup | A | B | C | D | E | F | G | H |
 
 Tracks: 1 kick, 2 snare, 3 hi-hats, 4 percussion, 5 bass, 6 lead, 7 chords or second melody, 8 pad.
+Songs with a second drum kit also use the tracks 9-12 (kick, snare, hi-hats, percussion). Recording such a song is not tested yet.
 
 **If something goes wrong**
 
