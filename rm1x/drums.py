@@ -6,6 +6,7 @@ K4 = ['X...X...X...X...', 'X...X...X...X.2.', 'X...X...X..2X...', 'X..2X...X...X
 KE = ['X.....X...X.....', 'X..X..X...X.....', 'X.....2.X.X.....', 'X.....X.X.....2.', 'X..X....X.X.....', 'X.2...X...X..2..']
 KB = ['X.o.......X.....', 'X.X....X..X.....', 'X......X.XX.....', 'X..o....X.X.....', 'X.X.......X..2..', 'X..X......X....2']
 KG = ['X.........X.....', 'X......2..X.....', 'X..2......X.....', 'X.........X..2..', 'X......2.2X.....']
+KM = ['X..o..o...X.....', 'X..X....X.X..o..', 'X.....X.X.X.....', 'X..o..X...X..X..', 'X.X...X...X.X...', 'X..X..X...X...o.']
 S0 = ['................']
 SC = ['....2.......2...']
 SN = ['....X.......X...']
@@ -26,6 +27,9 @@ FILLS = ['oooX', 'o.oX', '..oX', '.ooX', 'X.Xo', 'oXoX']
 GRIDS = dict(
     acid=(K4, S0, SCG, HO, HF, SH, PC), techno=(K4, S0, SCG, HO, HF, SH, PC),
     house=(K4, SC, SCG, HO, HF, SH, PC), trance=(K4, SC, SC + SCG[:1], HO, HF, SH, PS),
+    wet=(K4, S0, SCG, HO, HF, SH, PC), detroit=(K4, SC, SCG, HO, HF, SH, PC),
+    clash=(KE + K4[:1], SN, SNG[2:] + SC, HE[:2], HE, SH[1:2], PS), miami=(KM, SN, SNG + SCG[:1], HE[:2], HE, SH[1:3], PC),
+    rave=(KB + K4[:2], SN, SNG + SC, HO, HF + HB, SH[1:3], PC), sid=(KE, SN, SNG, HE[:2], HE, SH[1:3], PS),
     berlin=(K4[:2], S0, PS, HM[:2], HM, SH[:1], PS),
     goa=(K4, S0, SC, HO, HF, SH, PC),
     garage=(KG, SN, SNG, HG[:2], HG, SH[:1], PC), breaks=(KB, SN, SNG, HB[:2], HB, SH[1:3], PC),
@@ -40,9 +44,10 @@ ROLES = dict(
     shaker=(('Shaker', 'Maracas', 'Cabasa', 'Tambourine'), (82, 70, 69, 54)),
     rim=(('Side Stick', 'Rim'), (37, 25)), cowbell=(('Cowbell',), (56, 58)),
     conga=(('Conga', 'Djembe', 'Tabla', 'Udu'), (62, 63, 64, 65)), bongo=(('Bongo',), (60, 61)),
-    claves=(('Claves', 'Hi Q'), (75, 76, 77)), tom=(('Tom',), (45, 47, 43)))
+    claves=(('Claves', 'Hi Q'), (75, 76, 77)), tom=(('Tom',), (45, 47, 43)),
+    ride=(('Ride', 'Cymbal'), (51, 59, 53)), zap=(('SFX Gun', 'Hi Q', 'Scratch'), (77, 72, 71, 79)))
 FALLBACK = dict(clap='snare', rim='snare', cowbell='rim', conga='tom', bongo='tom', claves='rim',
-                crash='ohh', shaker='chh', tom='snare')
+                crash='ohh', shaker='chh', tom='snare', ride='chh', zap='claves')
 PERC = [('rim', 'conga'), ('conga', 'bongo'), ('claves', 'cowbell'), ('bongo', 'rim'), ('conga', 'claves')]
 
 

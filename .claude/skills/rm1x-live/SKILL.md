@@ -1,12 +1,33 @@
 ---
 name: rm1x-live
-description: "Compose songs and grooves for the Yamaha RM1x from a prompt and play them immediately on the connected device, without operating it. Use it when the user asks for a new song, groove, bassline, beat or style ('something dark with 128 BPM', 'three more like that'), wants to change what is playing (more acid, other voice, faster, without drums, next section), wants to hear, compare, stop or keep songs, or wants to record a favourite into the RM1x."
+description: "Compose songs and grooves for the Yamaha RM1x from a prompt and play them immediately on the connected device, without operating it. Use it when the user asks for a new song, groove, bassline, beat or style ('something dark with 128 BPM', 'three more like that'), wants to change what is playing (more acid, other voice, faster, without drums, next section), wants to hear, compare, stop or keep songs, wants to record a favourite into the RM1x, or wants a song as MIDI file. Also for the first setup of this project."
 argument-hint: "[what to play, e.g. 'a dark acid track, 128 BPM']"
 ---
 
 The musical ideas (riffs, chords, voices, names) are your part, `python -m rm1x` does the rest.
-The song file format is explained in `README.md`, `songs/first.txt` contains examples.
+Read the song file format in `docs/SCRIPTS.md` before you write a song; `songs/*.txt` contains examples.
 Run everything in the project directory with `.venv/bin/python` (Windows: `.venv\Scripts\python`).
+
+## First use
+
+If `.venv` doesn't exist: tell the user that you install `python-rtmidi` into a new folder `.venv` of this
+project, then `python3 -m venv .venv` (Windows: `py -m venv .venv`) and `<venv python> -m pip install -r requirements.txt`.
+Then `python -m rm1x detect`. If no RM1x is found: MIDI IN **and** OUT have to be connected, and on Windows no
+other program may use the port. `python -m rm1x ports` shows what the computer sees.
+
+Without an RM1x songs can still be written, and exported as General MIDI file (see "MIDI files"). Offer this
+instead of `live`, and mention that the project can be adapted to another device or to music software.
+
+## Other devices and music software
+
+If the user wants to use another groovebox, synthesizer or DAW, extend the scripts, and keep the RM1x working:
+
+- Ask for the device and its MIDI documentation. Take program numbers, drum notes and controllers from there, never from memory.
+- Specific for the RM1x are: `rm1x/voices.json` (sounds, drum kits), the voices in `STYLES`, `Song.setup()` (bank select, XG
+  effects), `ROLES` in `rm1x/drums.py` (names of drum sounds), and `device.find()` (identity of the RM1x).
+- `rm1x/gm.py` is an example for another target: it translates sounds, channels and drum notes of a finished song.
+- Music software: a virtual MIDI port, selected by its name instead of the identity request. The user loads the sounds there.
+- Test with one short song first, and let the user listen.
 
 ## A prompt for new music
 
@@ -14,38 +35,62 @@ Run everything in the project directory with `.venv/bin/python` (Windows: `.venv
    the user wants more.
 2. Write new songs to `songs/<topic>.txt` (append to a file of the same session). Use new riffs, never copies
    of existing ones. The name must be new, too: it selects the drum grids and variations.
-3. `python -m rm1x check <file>`, and fix errors.
+   `number` = next free number, shown by `python -m rm1x list`. Numbers are permanent: never change or reuse them.
+3. `python -m rm1x check <file>`, and fix errors. If more than about 15 notes were adjusted, change the melody: use
+   scale notes which are no semitone or tritone away from the bass notes at the same step.
 4. Play it: `python -m rm1x status`. If the player runs, cue the song, otherwise start it **in the background**:
 
-       python -m rm1x live <file> <song> -s BCDEFGH
-       python -m rm1x cue  <file> <song> -s BCDEFGH
+       python -m rm1x live <number> -s BCDEFGH
+       python -m rm1x cue  <number> -s BCDEFGH
 
    Read the output of the background task once: errors like "no RM1x found" are shown there.
-5. Answer briefly: name, style, key, tempo, voices, idea. You can't hear the result: say what
+5. Answer briefly: number, name, style, key, tempo, voices, idea. You can't hear the result: say what
    you wrote, never claim that it sounds good, and ask what to change.
 
 After changes of the Python code restart the player (`cue --stop`, then `live`). Only one player can run. Leave it running until the user wants to stop, and stop it with `cue --stop`.
+
+## Numbers
+
+Users call songs by number: "play 12" = `status`, then `live` or `cue --now` as above. "list" = show the output of
+`python -m rm1x list` as table. Feedback like "12: bass too loud" refers to this song, feedback without number to the one which is
+played (`status`). Use number and name in your answers.
 
 ## A prompt to change something
 
 | Wish | Action |
 |---|---|
-| other section, "only the peak" | `cue -s H` (A intro, B groove, C lead, D full, E break, F groove 2, G full 2, H peak) |
+| other section, "only the peak" | `cue -s H` (A intro, B groove, C lead, D full, E break, F groove 2, G full 2, H peak; the style berlin has other names, see `docs/SCRIPTS.md`) |
 | without drums / only bass and kick / everything again | `cue -t -kick,snare,hats,perc` / `cue -t bass,kick` / `cue -t all` |
 | immediately | `--now`: at the next bar instead of after the section |
-| other notes, voices, kit, tempo, swing | edit the song in the file, `check`, then `cue <file> <song>` with the same sections |
+| other notes, voices, kit, tempo, swing | edit the song in the file, `check`, then `cue <number>` with the same sections |
 | second melody instead of chords | `counter` and `counterfill` instead of `stab` (goa, trance) |
+| notes of the lead seem to be skipped | `lead slides = struck`: use it for all leads which fade out quickly, e.g. SyncLd1, SyncLd2 |
+| lead darker or brighter | `lead filter = -64..63` (steps of about 20) |
 | more or less echo | `echo = 0..127` in the song (default 44) |
+| longer, slow development | repeat letters: `-s ABBCCDDEFFGGGHH` |
+| replica of an existing pattern | literal bars and `drums` grids, see `docs/SCRIPTS.md`. Never change its notes |
 | other drums or variations | new name, e.g. "Night Convoy II" |
 | "I like it" | keep the song. For a variation of a favourite add a new song, don't change the old one |
 
 Tracks: kick, snare, hats, perc, bass, lead, stab, pad. Search voices with `python -m rm1x voices <text>`.
 
+## MIDI files
+
+For users who want to share a song, or have no RM1x. Create both, with the sections which the user liked:
+
+    python -m rm1x export <number> -s ABCDEFGH -o songs/midi/<name>_rm1x.mid
+    python -m rm1x export <number> -s ABCDEFGH --gm -o songs/midi/<name>_gm.mid
+
+`_rm1x` contains the voices and effects of the RM1x. `_gm` is for every other player: standard sounds, so
+say that it sounds different. Existing files are not overwritten: ask before you delete one.
+
 ## Recording into the RM1x
 
 Only on request: this is the one thing which needs hands on the device, because REC can't be
-pressed via MIDI. Stop the live player first. Then start `python -m rm1x record <file> <song>` in the background,
-and give the user the steps it prints. It waits two minutes for PLAY. The selected song of the RM1x is
+pressed via MIDI. Stop the live player first. Then start `python -m rm1x record <number>` in the background,
+and give the user the steps it prints, always with the BPM (details: README, "Recording a song into the RM1x").
+It waits two minutes for PLAY; start it again if the user needs longer. When the task has ended, tell the user to press STOP, or
+explain the error. If the music doesn't start in measure 2, record again with `--count-in 1`. The selected song of the RM1x is
 replaced: the user should select an empty one. `phrases` shows how to turn it into patterns.
 
 Commit only when asked.

@@ -1,118 +1,167 @@
-# RM1x pattern generator
+# RM1x songs from prompts
 
-Generates patterns for the Yamaha RM1x from short text files, plays them with the sounds of the RM1x,
-and records them into its sequencer - only with a MIDI interface, no floppy disk is needed.
+Describe the music you want, and hear it a moment later on your Yamaha RM1x:
 
-Works on Windows, macOS and Linux with Python 3.9 or newer (Windows: 3.11 or newer for exact timing).
+> **You:** generate a goa song\
+> **You:** the chord sounds don't really match, please change them\
+> **You:** replace them with a second 16th-note line which plays a counter melody, and activate echo\
+> **You:** very nice, please store it as MIDI file
 
-> Tested with a real RM1x on macOS: `detect`, `play`, and `record` into the Song mode with the RM1x as
-> clock master. Not tested yet: Windows and Linux, `--pattern` and `--sync computer`.
+This is how "Banyan Signal" was made, one of the examples below. The work is done by a **skill for
+[Claude Code](https://claude.com/claude-code)**: Claude composes the basslines, melodies, chords and drums, selects the
+sounds of the RM1x, and plays the song via MIDI. You listen, and say what should be different. There is
+nothing to operate on the device.
 
-## Installation
+## Getting started
 
-    python -m venv .venv
-    .venv/bin/python -m pip install -r requirements.txt        (Windows: .venv\Scripts\python)
+You need Claude Code, Python 3.9 or newer (Windows: 3.11), and an RM1x whose MIDI IN **and** OUT are connected
+with the MIDI interface of your computer.
 
-Connect MIDI IN **and** OUT of the RM1x with the MIDI interface, then:
+1. Download this project, and start Claude Code in its folder. The skill `rm1x-live` is found automatically.
+2. Ask: **"set up the RM1x"**. Claude installs the MIDI library into the project folder and searches the RM1x.
+3. Ask for music.
 
-    python -m rm1x detect
+### No RM1x?
 
-The scripts search the RM1x at all MIDI ports. To use only one port: `--port HDSP`, or set the
-environment variable `RM1X_PORT`. On Windows a MIDI port can only be used by one program at a time.
+The songs are not tied to the RM1x: only the sounds, the effects and the detection of the device are. So you have several options:
 
-## Commands
+- **MIDI files:** Claude can write songs without any device, and store them as General MIDI files for any player or DAW.
+  This works immediately: "write a techno song and store it as General MIDI file".
+- **Your own groovebox or synthesizer:** ask Claude to adapt the project to it, e.g. "adapt this to my Roland MC-505, here is the
+  MIDI implementation from the manual". Claude needs the list of sounds and drum kits with their program numbers, the
+  MIDI channels, and the controllers for filter and effects. The manual usually contains all of this.
+- **Music software on your computer:** ask Claude to play the songs live into your DAW or software synthesizer through a virtual MIDI
+  port, e.g. "play the songs in Ableton Live, with one MIDI channel per track". macOS has such a port built in (IAC
+  driver), on Windows a tool like loopMIDI is needed, and on Linux ALSA provides it.
 
-| Command | |
+The last two options are not part of the project yet: Claude has to extend the scripts for your setup first, and you test the
+result by listening. Songs, styles, live player and MIDI export can be used again.
+
+## What you can ask for
+
+| | Examples |
 |---|---|
-| `python -m rm1x list songs/first.txt` | songs of a file |
-| `python -m rm1x play songs/first.txt 1` | play song 1; `-s DH` only sections D and H, `-t bass,kick` only these tracks, `--loop` |
-| `python -m rm1x live songs/first.txt 1 -s D` | repeat section D, and take over cues while playing |
-| `python -m rm1x cue songs/first.txt 2 -s DH` | the live player continues with another song or other sections; `--now` at the next bar |
-| `python -m rm1x cue -t -kick,hats` | mute tracks; `-t bass,kick` only these, `-t all` everything |
-| `python -m rm1x cue --stop` | stop the live player; `status` shows what is played |
-| `python -m rm1x record songs/first.txt 1` | record song 1 into the Song mode |
-| `python -m rm1x phrases songs/first.txt 1` | how to turn the recorded song into patterns |
-| `python -m rm1x check songs/first.txt` | check a file after changes |
-| `python -m rm1x export songs/first.txt 1 -o song.mid` | MIDI file (format 0) for the RM1x; with `--gm` for everything else; `-s AABBCC` selects and repeats sections |
-| `python -m rm1x voices saw` | search in the voice list |
-| `python -m rm1x monitor` | show what the RM1x sends |
+| New songs | "a dark acid track with 128 BPM" - "1970s Berlin school" - "three more like that" |
+| Changes | "more squelch on the lead" - "other chord sounds" - "slower and darker" - "more echo" |
+| Playing | "without drums" - "only bass and kick" - "go to the break" - "only the peak" - "stop" |
+| Comparing | "play 12" - "play Banyan Signal again" - "three variations of this one" |
+| Sharing | "store it as MIDI file" |
+| Keeping it in the RM1x | "record this one" - see [Recording a song into the RM1x](#recording-a-song-into-the-rm1x) |
 
-`play` changes voices, filter and effect settings of the current pattern or song in the tone generator.
-Nothing is stored; select another style or song to get your own settings back.
+The skill starts by itself when you ask for music; `/rm1x-live <your wish>` calls it directly.
 
-## With prompts
+Styles with their own drums, sounds and tempo: acid, wet acid, techno, house, detroit, garage, breaks, trance, goa,
+electro, electroclash, miami, minimal, dark, rave, SID/chip, and berlin (Berlin school, without kick and snare). Other styles are possible: Claude can extend the project.
 
-The skill `.claude/skills/rm1x-live` is for Claude Code: start it in this directory, and ask for music, e.g.
-"a dark acid track with 128 BPM", "more like that, but with less drums", "only the peak", "stop". Claude writes the
-song file and plays it with the live player. Nothing has to be operated at the RM1x, except for recording:
-REC can't be pressed via MIDI.
+A song has eight sections with four bars, from the intro to the peak, and eight tracks: kick, snare, hi-hats, percussion,
+bass, lead, chords or second melody, and pad. Every song is a short text in the folder `songs`, so nothing gets lost.
 
-## Recording
+## Recording a song into the RM1x
 
-`record` prints the steps for the RM1x. The Song mode can record all tracks in one take (track type
-MULTI). The RM1x is the clock master, the computer follows it.
+What you hear is played by the computer. To play a song without the computer, record it into the Song mode
+of the RM1x. All eight tracks are recorded in one take, which takes about one minute. This is the only task with a few
+button presses, because REC can't be pressed via MIDI.
 
-| Measure | 1 | 2-5 | 6-9 | 10-13 | 14-17 | 18-21 | 22-25 | 26-29 | 30-33 |
+**Once: prepare the RM1x**
+
+1. Press UTILITY and open the MIDI setup page.
+2. Set **MIDI sync** to **INTR**: the RM1x sends the clock, and the computer follows it.
+3. Set **MIDI control** to **OUT** or **IN/OUT**: the RM1x tells the computer when you press PLAY.
+
+**For every song**
+
+1. Select the **SONG** mode, and an **empty song** (01-20) with display knob 1.
+   The recording replaces the content of this song!
+2. Set the **BPM** to the tempo of your song. Claude tells you the value.
+3. Tell Claude: **"record this one"**. A running song is stopped, and the computer waits two minutes for the RM1x.
+4. Press **REC**, and select track type **MULTI**, recording type **REPLACE** (REPL), and measure **1**.
+   With SINGLE all tracks would be mixed into one.
+5. Press **PLAY**. After the count-in the recording starts by itself. The first measure is silent, because it only contains
+   the voices and effects. Then you hear the song.
+6. Wait until Claude reports that the recording is done (33 measures), then press **STOP**.
+
+**Check it:** go back to measure 1 and press PLAY. The music has to start in measure 2, and muting track 5 has to remove
+only the bass. Then save the song to floppy disk, if you want to keep it safe.
+
+| Measures | 1 | 2-5 | 6-9 | 10-13 | 14-17 | 18-21 | 22-25 | 26-29 | 30-33 |
 |---|---|---|---|---|---|---|---|---|---|
-| | Setup | A Intro | B Groove | C Lead | D Full | E Break | F Groove 2 | G Full 2 | H Peak |
+| Section | setup | A | B | C | D | E | F | G | H |
 
-Tracks: 1 kick, 2 snare/clap, 3 hi-hats/cymbals, 4 percussion, 5 bass, 6 lead, 7 stab, 8 pad.
+Tracks: 1 kick, 2 snare, 3 hi-hats, 4 percussion, 5 bass, 6 lead, 7 chords or second melody, 8 pad.
 
-To get patterns, copy the phrases with pattern job 23 (Get Phrase). `phrases` prints the measures, the
-voices, and which phrase belongs to which track and section. The job doesn't copy voices: select them in
-the VOICE submode. Single phrases can also be recorded directly:
+**If something goes wrong**
 
-    python -m rm1x record songs/first.txt 1 --pattern D --track bass
+| Problem | Solution |
+|---|---|
+| Nothing happens after PLAY, "no start message received" | MIDI control has to be OUT or IN/OUT. Also check the cable from MIDI OUT of the RM1x |
+| The song is empty | Check that notes are allowed in UTILITY, MIDI Filter |
+| Everything is on one track | The track type was SINGLE: record again with MULTI |
+| The music doesn't start in measure 2 | Tell Claude, it can shift the recording by the count-in |
+| Wrong tempo | Set the BPM of the song in the RM1x. It doesn't have to be recorded again |
 
-### First recording
+**Patterns instead of a song:** ask Claude "how do I turn this into patterns?". You get a list of the phrases to copy with the
+pattern job 23 (Get Phrase), and the voices to select. That is manual work, about 15 to 35 phrases per song. Details are in
+[docs/SCRIPTS.md](docs/SCRIPTS.md#recording).
 
-1. Use an empty song: the recording replaces its content. Save your data to floppy disk before.
-2. Press STOP only after "Done" is displayed, and check that section A starts in measure 2. This was
-   the case without further options; if your RM1x behaves differently, try `--count-in 1`.
-3. "no start message received": set MIDI control to OUT or IN/OUT. `monitor` shows if START arrives.
-4. For more accurate timing record slower, e.g. `--bpm 60`, and set the tempo afterwards.
-5. `--sync computer` is the other way round: the computer sends start and clock.
+## Listen to the examples
 
-## MIDI files
+| No. | Song | Style | For the RM1x | For any player |
+|---|---|---|---|---|
+| 21 | Banyan Signal | Goa, 145 BPM | [MIDI](songs/midi/banyan_signal_rm1x.mid) | [General MIDI](songs/midi/banyan_signal_gm.mid) |
+| 22 | Glass Observatory | Berlin school, 116 BPM | [MIDI](songs/midi/glass_observatory_rm1x.mid) | [General MIDI](songs/midi/glass_observatory_gm.mid) |
 
-`songs/midi` contains songs to play without these scripts. The first bar only contains the setup.
+The General MIDI files use the standard sounds of your player, and sound different from the RM1x.
+Nine more songs without MIDI files are in [songs/first.txt](songs/first.txt), number 23 to 31.
 
-- `*_rm1x.mid`: for the RM1x, with its voices, filter and effects. Tracks 1-8 = MIDI channels 1-8. Play
-  it with any sequencer into MIDI IN, or load it from floppy disk (not tested yet).
-- `*_gm.mid`: General MIDI, for any player, DAW or synthesizer. Similar standard sounds, drums on channel 10; the
-  echo consists of notes on channels 5 and 6. It sounds different, because GM has no RM1x voices.
+Every song has a permanent number: "play 12", "14 needs a longer bass", "record 21", "list the songs".
 
-## Song files
+### One song for every style
 
-    [Copper Weather]
-    style    = acid
-    key      = G0 phr
-    bass     = 0! 0 12~ 13 0 0! 12 0 1~ 0 0 12! 0 10 8~ 7
-    bassfill = 0! 12~ 13 12
-    lead     = 12 . . 15! . 13~ 12 . . 19 . 17! . . 15 .
-    leadfill = 20! 19~ 15 12
-    stab     = . . 1! . . . 1 . . . . 1 . . 1! .
-    pad      = 1 1 2 1
+The styles of the AI generated banks of MIDIbox SID V2, from [songs/sid_v2_styles.txt](songs/sid_v2_styles.txt):
 
-- **Name**: also selects the random variations and drum grids. Same name, same result.
-- **style**: acid, techno, house, garage, trance, goa, berlin, breaks, electro, minimal, dark. Selects drum grids, voices, tempo, swing.
-  berlin (Berlin school) has an own arrangement without kick: Drift, Sequence, Interlock, Solo, Void, Sequence 2,
-  Flight, Return. Its bass and counter sequences follow the chords of the pad.
-- **key**: root note of the bass with octave (C3 = 60) and scale: min, dor, phr (phrygian), hmi (harmonic
-  minor), phm (phrygian dominant), maj, mix (mixolydian).
-- **bass, lead**: 16 steps in semitones above the root. `.` rest, `_` hold, `!` accent, `~` slide into the next step.
-- **bassfill, leadfill**: replaces the last four steps in some bars.
-- **stab**: 16 steps, chords as scale degrees 1-7. **pad**: one chord per bar, 4 bars.
-- **counter, counterfill**: a second melody instead of the stab (same notation and root as the lead, same track as the stab).
-- **echo**: 0-127, level of the tempo synchronised delay for the melodies, default 44.
-- Optional: **bpm**, **swing** (50-75), **kit**, **bass voice**, **lead voice**, **stab voice**, **counter voice**, **pad voice**.
-  Voices by name (`BL Saw1`) or number (`63/0/43`).
+| No. | Song | Style | For the RM1x | For any player |
+|---|---|---|---|---|
+| 6 | Relay Station | Techno, 134 BPM | [MIDI](songs/midi/relay_station_rm1x.mid) | [General MIDI](songs/midi/relay_station_gm.mid) |
+| 7 | Corner Window | House, 124 BPM | [MIDI](songs/midi/corner_window_rm1x.mid) | [General MIDI](songs/midi/corner_window_gm.mid) |
+| 8 | Rubber Canary | Acid, 132 BPM | [MIDI](songs/midi/rubber_canary_rm1x.mid) | [General MIDI](songs/midi/rubber_canary_gm.mid) |
+| 9 | Kettle Logic | Wet acid, 128 BPM | [MIDI](songs/midi/kettle_logic_rm1x.mid) | [General MIDI](songs/midi/kettle_logic_gm.mid) |
+| 10 | Overpass Nine | Detroit, 126 BPM | [MIDI](songs/midi/overpass_nine_rm1x.mid) | [General MIDI](songs/midi/overpass_nine_gm.mid) |
+| 11 | Side Door Key | Garage, 131 BPM | [MIDI](songs/midi/side_door_key_rm1x.mid) | [General MIDI](songs/midi/side_door_key_gm.mid) |
+| 12 | Grey Scaffold | Breaks, 136 BPM | [MIDI](songs/midi/grey_scaffold_rm1x.mid) | [General MIDI](songs/midi/grey_scaffold_gm.mid) |
+| 13 | Northern Window | Trance, 138 BPM | [MIDI](songs/midi/northern_window_rm1x.mid) | [General MIDI](songs/midi/northern_window_gm.mid) |
+| 14 | Monsoon Radio | Goa, 144 BPM | [MIDI](songs/midi/monsoon_radio_rm1x.mid) | [General MIDI](songs/midi/monsoon_radio_gm.mid) |
+| 15 | Latex Umbrella | Electroclash, 126 BPM | [MIDI](songs/midi/latex_umbrella_rm1x.mid) | [General MIDI](songs/midi/latex_umbrella_gm.mid) |
+| 16 | Causeway Lights | Miami electro, 125 BPM | [MIDI](songs/midi/causeway_lights_rm1x.mid) | [General MIDI](songs/midi/causeway_lights_gm.mid) |
+| 17 | Paper Clip | Minimal, 126 BPM | [MIDI](songs/midi/paper_clip_rm1x.mid) | [General MIDI](songs/midi/paper_clip_gm.mid) |
+| 18 | Under Sodium Light | Dark, 130 BPM | [MIDI](songs/midi/under_sodium_light_rm1x.mid) | [General MIDI](songs/midi/under_sodium_light_gm.mid) |
+| 19 | Warehouse Kite | Rave, 138 BPM | [MIDI](songs/midi/warehouse_kite_rm1x.mid) | [General MIDI](songs/midi/warehouse_kite_gm.mid) |
+| 20 | Sprite Collision | SID / chip, 135 BPM | [MIDI](songs/midi/sprite_collision_rm1x.mid) | [General MIDI](songs/midi/sprite_collision_gm.mid) |
 
-Lead notes and chords which clash with the bass are adjusted automatically.
+### Replicas of MIDIbox SID V2 patches
 
-## Files
+[songs/sid_v2_replicas.txt](songs/sid_v2_replicas.txt) contains five patches of these banks (bassline patch B and drum patch F
+with the same number). All sequences and drum patterns are identical, only the sounds are voices of the RM1x.
 
-`rm1x/voices.json` contains the voice and drum lists of the Yamaha RM1x List Book. The notation, the
-variation rules and most drum grids are taken from the sid-generate skill of MIDIbox SID V2.
+| No. | Patch | Name | Style | For the RM1x | For any player |
+|---|---|---|---|---|---|
+| 1 | 044 | Wet Machine | Wet acid, 125 BPM | [MIDI](songs/midi/wet_machine_rm1x.mid) | [General MIDI](songs/midi/wet_machine_gm.mid) |
+| 2 | 099 | Half Moon Taxi | Goa, 125 BPM | [MIDI](songs/midi/half_moon_taxi_rm1x.mid) | [General MIDI](songs/midi/half_moon_taxi_gm.mid) |
+| 3 | 052 | Miami Circuit | Miami electro, 125 BPM | [MIDI](songs/midi/miami_circuit_rm1x.mid) | [General MIDI](songs/midi/miami_circuit_gm.mid) |
+| 4 | 088 | Alarm District | Breaks, 125 BPM | [MIDI](songs/midi/alarm_district_rm1x.mid) | [General MIDI](songs/midi/alarm_district_gm.mid) |
+| 5 | 092 | Tower Block | Breaks, 125 BPM | [MIDI](songs/midi/tower_block_rm1x.mid) | [General MIDI](songs/midi/tower_block_gm.mid) |
 
-Tests: `python -m unittest discover tests`
+## Good to know
+
+- Claude can't hear the result. Your description of what you like and don't like makes the difference.
+- Playing changes the sounds and effects which are currently active in the RM1x, but stores nothing. Select another style
+  or song to get your own settings back. Only recording replaces the content of the selected song.
+- Tested on macOS with a real RM1x. Windows and Linux should work, but are not tested yet.
+
+## More information
+
+- [docs/SCRIPTS.md](docs/SCRIPTS.md): the Python scripts, all commands, recording, and the format of the song files.
+  They can also be used without Claude Code.
+- [.claude/skills/rm1x-live/SKILL.md](.claude/skills/rm1x-live/SKILL.md): the skill itself.
+
+The voice list is taken from the Yamaha RM1x List Book. The riff notation, the variation rules and most drum grids come from
+the [sid-generate skill](https://github.com/midibox/mios8/blob/master/apps/synthesizers/midibox_sid_v2/.claude/skills/sid-generate/SKILL.md) of MIDIbox SID V2.

@@ -4,7 +4,7 @@ from .music import SongError
 from .song import BAR, LETTERS, PPQ, SECTION_BARS, TRACKS, MIX, Event, Note, clamp
 
 DRUMS = dict(kick=36, snare=38, clap=39, chh=42, ohh=46, crash=49, shaker=70, rim=37, cowbell=56,
-             conga=62, bongo=60, claves=75, tom=45)
+             conga=62, bongo=60, claves=75, tom=45, ride=51, zap=76)
 # part of the RM1x voice name -> GM program (1..128); the first match counts
 PROGRAMS = dict(
     bass=(('Sine', 40), ('Tri', 40), ('', 39)),

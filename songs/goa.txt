@@ -1,6 +1,7 @@
 # Goa trance. The bass leaves the beat to the kick, so the lead can use the minor second there.
 
 [Banyan Signal]
+number   = 21
 style    = goa
 key      = E0 phm
 bpm      = 145

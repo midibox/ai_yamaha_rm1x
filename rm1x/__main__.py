@@ -1,17 +1,17 @@
 """Pattern generator for the Yamaha RM1x.
 
   python -m rm1x detect                               find the RM1x
-  python -m rm1x list   songs/first.txt               songs of a file
+  python -m rm1x list                                 all songs with their numbers
   python -m rm1x check  songs/first.txt               check a file after changes
-  python -m rm1x play   songs/first.txt 1             play a song with the sounds of the RM1x
-  python -m rm1x play   songs/first.txt 1 -s DH -t bass,kick --loop
-  python -m rm1x live   songs/first.txt 1 -s D        loop, and take over new cues while playing
-  python -m rm1x cue    songs/first.txt 2 -s DH       other song, sections or tracks for the live player
+  python -m rm1x play   12                             play a song with the sounds of the RM1x
+  python -m rm1x play   12                 -s DH -t bass,kick --loop
+  python -m rm1x live   12                 -s D        loop, and take over new cues while playing
+  python -m rm1x cue    14 -s DH                      other song, sections or tracks for the live player
   python -m rm1x cue    -t -kick,hats --now           mute tracks; -t all: all tracks; --stop: stop
-  python -m rm1x record songs/first.txt 1             record a song into the Song mode
-  python -m rm1x phrases songs/first.txt 1            Get Phrase jobs to turn the song into patterns
-  python -m rm1x record songs/first.txt 1 --pattern D --track bass    one phrase into the Pattern mode
-  python -m rm1x export songs/first.txt 1 -o song.mid MIDI file for the RM1x; --gm: for all other players
+  python -m rm1x record 12                             record a song into the Song mode
+  python -m rm1x phrases 12                            Get Phrase jobs to turn the song into patterns
+  python -m rm1x record 12                 --pattern D --track bass    one phrase into the Pattern mode
+  python -m rm1x export 12                 -o song.mid MIDI file for the RM1x; --gm: for all other players
   python -m rm1x voices saw                           search in the voice list
   python -m rm1x monitor                              show received MIDI messages
 """
@@ -24,7 +24,7 @@ from . import device, gm, live, smf
 from .check import check
 from .device import DeviceError
 from .live import pick, select_tracks
-from .song import BAR, KITS, LAYOUTS, LETTERS, SECTION_BARS, SECTIONS, TRACKS, VOICES, SongError, load
+from .song import BAR, KITS, LAYOUTS, LETTERS, SECTION_BARS, SECTIONS, TRACKS, VOICES, SongError, catalog, load
 
 
 def connect(port, need_input=False):
@@ -55,10 +55,29 @@ def cmd_ports(_):
         print(title + ':', *(f'\n  {n}' for n in names))
 
 
+def resolve(o):
+    """'play 12' or 'play tower': search in all song files"""
+    if o.file is None or o.song is not None:
+        return
+    if o.file.endswith('.txt'):
+        raise SongError('which song of this file?')
+    songs = catalog()
+    if o.file.isdigit():
+        found = [x for x in songs if x[1].number == int(o.file)]
+    else:
+        found = [x for x in songs if x[1].name.lower() == o.file.lower()] or [x for x in songs if o.file.lower() in x[1].name.lower()]
+    if len(found) != 1:
+        raise SongError(f'"{o.file}": {"no song" if not found else "more than one song"} found, see the list command')
+    o.file, o.song = found[0][0], found[0][1].name
+
+
 def cmd_list(o):
-    for i, s in enumerate(load(o.file), 1):
-        print(f'{i:2} {s.name:20} {s.style:8} {s.key:7} {s.bpm:3.0f} BPM  {s.voices["kick"][3]:9} '
+    songs = [s for _, s in catalog()] if o.file is None else load(o.file)
+    for s in songs:
+        print(f'{s.number or "-":>3} {s.name:20} {s.style:8} {s.key:7} {s.bpm:3.0f} BPM  {s.voices["kick"][3]:9} '
               + ' / '.join(s.voices[t][3] for t in TRACKS[4:]))
+    if o.file is None:
+        print(f'next free number: {max((s.number or 0 for s in songs), default=0) + 1}')
 
 
 def cmd_check(o):
@@ -119,8 +138,6 @@ def cmd_live(o):
 
 
 def cmd_cue(o):
-    if bool(o.file) != bool(o.song):
-        raise SongError('file and song belong together')
     if not live.status():
         raise SongError('the live player is not running, start it with the live command')
     c = live.cue(o.file, o.song, o.sections, o.tracks, o.now, o.stop)
@@ -130,7 +147,7 @@ def cmd_cue(o):
 
 def cmd_status(_):
     s = live.status()
-    print(f'{s["song"]}, section {s["section"]} of {s["sections"]}, bar {s["bar"]}, {s["bpm"]:.0f} BPM, tracks {" ".join(s["tracks"])}'
+    print(f'{s.get("number") or ""} {s["song"]}, section {s["section"]} of {s["sections"]}, bar {s["bar"]}, {s["bpm"]:.0f} BPM, tracks {" ".join(s["tracks"])}'
           if s else 'the live player is not running')
 
 
@@ -268,10 +285,11 @@ def main(argv=None):
     def command(name, function, song=False, file=False, midi=False):
         p = sub.add_parser(name)
         p.set_defaults(function=function)
-        if file or song:
-            p.add_argument('file')
+        if file:
+            p.add_argument('file', nargs='?' if name == 'list' else None)
         if song:
-            p.add_argument('song', help='number or name')
+            p.add_argument('file', metavar='song', help='number or name of a song, or a song file')
+            p.add_argument('song', metavar='song of the file', nargs='?', help='position or name, if a file is given')
         if midi:
             p.add_argument('--port', default=os.environ.get('RM1X_PORT'), help='part of the MIDI port name (default: search)')
         return p
@@ -315,6 +333,8 @@ def main(argv=None):
     argv = [x for x in argv if x]
     o = a.parse_args(argv)
     try:
+        if hasattr(o, 'song'):
+            resolve(o)
         return o.function(o) or 0
     except (SongError, DeviceError) as e:
         print('ERROR:', e, file=sys.stderr)

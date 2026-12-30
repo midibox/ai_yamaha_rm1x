@@ -122,8 +122,8 @@ def run(out, folder=FOLDER, say=print):
             s, letters, tracks = current
             letter = letters[position % len(letters)]
             position += 1
-            info = dict(song=s.name, section=letter, sections=letters, tracks=tracks, bpm=s.bpm)
-            say(f'{s.name}: {letter}' + ('' if len(tracks) == len(TRACKS) else f' ({", ".join(tracks)})'))
+            info = dict(song=s.name, number=s.number, section=letter, sections=letters, tracks=tracks, bpm=s.bpm)
+            say((f'{s.number} ' if s.number else '') + f'{s.name}: {letter}' + ('' if len(tracks) == len(TRACKS) else f' ({", ".join(tracks)})'))
 
             def progress(bar, info=info, seconds=240 / s.bpm, begin=start):
                 nonlocal bar_time

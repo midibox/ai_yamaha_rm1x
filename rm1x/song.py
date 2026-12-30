@@ -32,6 +32,12 @@ STYLES = dict(
     house=style(124, 56, 'HouseKit', 'MG Bass1', 'Organ1', 'St.EP1', 'WarmPad1', 0, 6, 65, 0),
     garage=style(131, 60, 'HouseKit', 'SineBass', 'Vibes1', 'Organ2', 'WarmPad2', 0, 0, 80, 0),
     trance=style(138, 50, 'TeknoKit', 'MonoBas1', 'Dual Saw', 'SyStack1', 'SynthPad', -4, 10, 45, 0),
+    wet=style(128, 50, 'TeknoKit', 'BL Saw2', 'SyncLd1', 'Syn Stab', 'AnalogPd', -20, 40, 55, .8),
+    detroit=style(126, 52, 'TeknoKit', 'OctBass1', 'SyncLd2', 'SyStack1', 'StringPd', -4, 10, 55, .2),
+    clash=style(126, 50, 'AnlgKit2', 'MG Bass2', 'Dual Saw', 'Syn Stab', 'PolySync', 0, 14, 50, .2),
+    miami=style(125, 50, 'AnlgKit2', 'SineBass', 'BeepLead', 'Syn Stab', 'WarmPad1', 0, 0, 85, 0),
+    rave=style(138, 50, 'BreakKit', 'HdCorBa1', 'BuzzSolo', 'OrganStb', 'Angels', 0, 12, 60, 0),
+    sid=style(135, 50, 'SynthKit', 'BL Squr2', 'Pulse A', 'Square B', 'SquarePd', 4, 10, 60, .2),
     berlin=style(116, 50, 'AnlgKit1', 'MG Bass3', 'MG Saw', 'Saw1 B', 'TronChor', -10, 26, 42, 0),
     goa=style(144, 50, 'TeknoKit', 'MG Bass1', 'BL Saw3', 'SwDual1B', 'Atms Pad', -8, 22, 45, 0),
     breaks=style(136, 52, 'BreakKit', 'OB Bass', 'SyncLd1', 'BrassHit', 'StringPd', -4, 10, 70, .2),
@@ -89,7 +95,7 @@ def find_voice(name, drum=False):
 
 class Song:
     """sections: {letter: {track: [Note or Control]}}, ticks count from the start of the section"""
-    FIELDS = set('style key bpm swing kit bass bassfill lead leadfill stab pad counter counterfill echo'.split()
+    FIELDS = set('style key bpm swing kit bass bassfill lead leadfill stab pad counter counterfill echo drums number'.split() + ['lead octave', 'lead slides', 'lead filter']
                  + [f'{t} voice' for t in ('bass', 'lead', 'stab', 'pad', 'counter')])
 
     def __init__(self, name, fields):
@@ -116,6 +122,7 @@ class Song:
         second = {'counter', 'counterfill'} if 'counter' in f or 'counterfill' in f else {'stab'}
         missing = {'style', 'key', 'bass', 'bassfill', 'lead', 'leadfill', 'pad'} | second
         missing -= set(f)
+        missing -= {f'{k}fill' for k in ('bass', 'lead') if len(self._lines(f, k)) > 1}
         if missing:
             raise SongError(f'missing field: {", ".join(sorted(missing))}')
         if f['style'] not in STYLES:
@@ -123,9 +130,14 @@ class Song:
         self.style = f['style']
         self.st = st = STYLES[self.style]
         self.key = f['key']
+        self.number = int(self._number(f, 'number', 0, 0, 9999)) or None
         self.root, self.scale = music.parse_key(f['key'])
         self.bpm = self._number(f, 'bpm', st['bpm'], 25, 300)
         self.swing = self._number(f, 'swing', st['swing'], 50, 75)
+        if f.get('lead slides', 'legato') not in ('legato', 'struck'):
+            raise SongError('lead slides: expected legato or struck')
+        self.lead_filter = int(self._number(f, 'lead filter', 0, -64, 63))
+        self.legato = f.get('lead slides') != 'struck'
         self.echo = self._number(f, 'echo', 44, 0, 127)
         self.rng = random.Random('rm1x ' + self.name)   # the same name gives the same result
         self.voices = {t: find_voice(f.get('kit', st['kit']), True) for t in TRACKS[:4]}
@@ -134,21 +146,41 @@ class Song:
             self.voices['stab'] = find_voice(f['counter voice'])
         self._melody(f)
         self._drums()
+        self.literal_drums = self._drum_lines(f)
         self.sections = {s[0]: self._section(*s) for s in LAYOUTS.get(self.style, SECTIONS)}
 
     # ---- material
 
+    @staticmethod
+    def _lines(f, key):
+        return [x.strip() for x in f.get(key, '').splitlines() if x.strip()]
+
+    def _literal(self, f, key):
+        """four lines = four bars which are played as written, one line = riff which is varied"""
+        lines = self._lines(f, key)
+        if len(lines) == 1:
+            return None
+        if len(lines) != 4:
+            raise SongError(f'{key}: one riff, or four lines for four bars expected')
+        bars = [music.parse_riff(x, 16, f'{key}, line {i}', self.scale) for i, x in enumerate(lines, 1)]
+        return {1: bars, 2: [music.copy(bars[i]) for i in (2, 3, 0, 3)]}
+
     def _melody(self, f):
         rng, scale = self.rng, self.scale
-        riff = {k: music.parse_riff(f[k], 4 if 'fill' in k else 16, k, scale)
-                for k in ('bass', 'bassfill', 'lead', 'leadfill')}
-        if rng.random() < self.st['dense']:
+        literal = {k: self._literal(f, k) for k in ('bass', 'lead')}
+        riff = {}
+        for k in ('bass', 'lead'):
+            riff[k] = literal[k][1][0] if literal[k] else music.parse_riff(f[k], 16, k, scale)
+            riff[k + 'fill'] = riff[k][12:] if literal[k] else music.parse_riff(f[k + 'fill'], 4, k + 'fill', scale)
+        if rng.random() < self.st['dense'] and not literal['bass']:
             for k in ('bass', 'bassfill'):
                 for x in riff[k]:
                     if x['n'] is None:
                         x['n'] = 0
-        self.pad = music.parse_chords(f['pad'], 4, 'pad')
-        if any(x['n'] is None for x in self.pad):
+        self.pad = None if f['pad'] == 'none' else music.parse_chords(f['pad'], 4, 'pad')
+        if self.pad is None and self.style in FOLLOW:
+            raise SongError('pad: this style needs the chords')
+        if self.pad and any(x['n'] is None for x in self.pad):
             raise SongError('pad: one scale degree per bar expected, e.g. 1 1 6 7')
         b, bf, m, mf = (riff[k] for k in ('bass', 'bassfill', 'lead', 'leadfill'))
         self.bass = {1: music.develop('0 0f 0 0vf', b, bf, rng, 24), 2: music.develop('s v s vf', b, bf, rng, 24)}
@@ -159,17 +191,20 @@ class Song:
             self.lead = {1: music.develop('0 0f 0 0f', m, mf, rng, 34), 2: music.develop('0f 0 0f 0', m, mf, rng, 34)}
             for v in self.bass.values():
                 music.follow(v, degrees, scale)
+        self.bass, self.lead = literal['bass'] or self.bass, literal['lead'] or self.lead
         pitches = sorted(x['n'] for x in m if x['n'] is not None)
         self.lead_root = self.root + 12
         while self.lead_root + pitches[len(pitches) // 2] < 60:
             self.lead_root += 12
+        if 'lead octave' in f:
+            self.lead_root = self.root + 12 * int(self._number(f, 'lead octave', 1, 0, 4))
         # the lead fits to every bar of both basslines, so that phrases can be combined freely
         self.adjusted = sum(music.fit([bar], self._basses(i), self.lead_root - self.root, scale)
                             for v in self.lead.values() for i, bar in enumerate(v))
         if 'counter' in f:
             self._counter(f)
         else:
-            self.stab = music.parse_chords(f['stab'], 16, 'stab')
+            self.stab = music.parse_chords('. ' * 16 if f['stab'] == 'none' else f['stab'], 16, 'stab')
 
     def _basses(self, bar):
         """bars of the bass which are played together with a bar of the melodies"""
@@ -207,6 +242,31 @@ class Song:
         self.perc = rng.choice(drums.PERC)
         self.fill = rng.choice(drums.FILLS)
 
+    def _drum_lines(self, f):
+        """eight lines (sections A..H) with eight grids: kick snare hats shaker perc blip effect tom"""
+        lines = [x.split() for x in self._lines(f, 'drums')]
+        if not lines:
+            return None
+        if len(lines) != 8 or any(len(x) != 8 or any(len(g) != 16 or set(g) - set('Xo2.') for g in x) for x in lines):
+            raise SongError('drums: 8 lines with 8 grids expected, every grid with 16 characters (X o 2 .)')
+        return lines
+
+    def _play_drum_lines(self, letter):
+        """fill only in the last bar, crash of the last pattern also in the first one"""
+        kit, out, k = self.kit, {t: [] for t in TRACKS[:4]}, LETTERS.index(letter)
+        for bar, i in enumerate(dict(D=(2, 2, 2, 3), H=(7, 6, 6, 7)).get(letter, (k,) * SECTION_BARS)):
+            kick, snare, hats, shaker, perc, blip, effect, tom = self.literal_drums[i]
+            second = [''.join(c if c == '2' else '.' for c in g) for g in (shaker, tom)]    # ride, crash
+            shaker, tom = shaker.replace('2', '.'), tom.replace('2', '.')
+            for track, grid, a, b, velocity in (
+                    ('kick', kick, 'kick', 'kick', (118, 84, 84)), ('snare', snare, 'snare', 'clap', (112, 64, 104)),
+                    ('snare', tom, 'tom', 'tom', (108, 82, 82)), ('hats', hats, 'chh', 'ohh', (104, 70, 96)),
+                    ('hats', second[0], 'ride', 'ride', (80, 80, 80)), ('hats', second[1], 'crash', 'crash', (104, 104, 104)),
+                    ('perc', shaker, 'shaker', 'shaker', (82, 56, 56)), ('perc', perc, *self.perc, (100, 80, 92)),
+                    ('perc', blip, 'claves', 'claves', (92, 72, 80)), ('perc', effect, 'zap', 'zap', (88, 72, 80))):
+                out[track] += self._hits(grid, (bar,), kit[a], kit[b], *velocity)
+        return {t: list({(e.tick, e.note): e for e in v}.values()) for t, v in out.items()}   # no double notes
+
     # ---- sections
 
     def _at(self, step):
@@ -222,8 +282,8 @@ class Song:
                     out.append(Note(self._at(bar * 16 + i), 50, n, clamp(v + random.Random(f'{self.name} {grid} {i}').randint(-4, 4), 1)))
         return out
 
-    def _line(self, bars, root, gate, normal, accent):
-        """monophonic line; a slide is an overlapping note with portamento"""
+    def _line(self, bars, root, gate, normal, accent, legato=True):
+        """monophonic line; a slide is a note with portamento. legato: it overlaps, and is not struck again"""
         steps, out, i = [x for b in bars for x in b], [], 0
         while i < len(steps):
             x = steps[i]
@@ -237,7 +297,7 @@ class Song:
             slide = steps[j]['s'] and j + 1 < len(steps) and steps[j + 1]['n'] is not None
             if slide:
                 out += [Control(end - 8, 65, 127), Control(end + STEP // 2, 65, 0)]
-                length = end - start + 12
+                length = end - start + (12 if legato else -10)
             else:
                 length = self._at(j) - start + max(20, round((end - self._at(j)) * gate / 100))
             out.append(Note(start, length, root + x['n'], accent if x['a'] else normal))
@@ -305,16 +365,18 @@ class Song:
                            for i, c in enumerate(self.fill) if c != '.']
         elif ending == 'roll':
             t['snare'] += [Note(self._at(last + i), 50, kit['snare'], clamp(40 + i * 5)) for i in range(0, 16, 1 if self.style != 'minimal' else 2)]
+        if self.literal_drums:
+            t.update(self._play_drum_lines(letter))
         low, top = self.bass.get(bass), self.lead.get(lead)
         base = self.st['cut']
         if low:
             t['bass'] = self._ramp(base, cut0, cut1, n) + self._line(low, self.root, self.st['gate'], 92, 124)
         if top:
             rise = (-24, 14) if ending == 'roll' else (0, 0)
-            t['lead'] = self._ramp(0, *rise, n) + self._line(top, self.lead_root, 60, 86, 116)
+            t['lead'] = self._ramp(self.lead_filter, *rise, n) + self._line(top, self.lead_root, 60, 86, 116, self.legato)
         if stab and self.counter:
             t['stab'] = self._line(self.counter, self.lead_root, 45, 82, 110)
-        t.update({k: v for k, v in self._chord_events(stab and not self.counter, pad, low, top, n).items() if v})
+        t.update({k: v for k, v in self._chord_events(stab and not self.counter, pad and self.pad, low, top, n).items() if v})
         return {k: sorted(v, key=lambda e: e.tick) for k, v in t.items()}
 
     # ---- MIDI
@@ -335,7 +397,7 @@ class Song:
             delay = clamp(delay * self.echo / 44)       # echo = delay send of the lead
             cc = [(0, msb), (32, lsb), None, (7, volume), (10, pan), (11, 127), (1, 0), (91, reverb), (93, 0), (94, delay)]
             if ch > 3:
-                cut, res = (self.st['cut'], self.st['res']) if t == 'bass' else (0, 0)
+                cut, res = (self.st['cut'], self.st['res']) if t == 'bass' else (self.lead_filter if t == 'lead' else 0, 0)
                 mono = t in ('bass', 'lead') or (t == 'stab' and self.counter)
                 cc += [(74, 64 + cut), (71, 64 + res), (72, 64), (73, 64), (75, 64), (5, 34), (65, 0), (126, 1) if mono else (127, 0)]
             out += [bytes([0xc0 | ch, program - 1]) if c is None else bytes([0xb0 | ch, *c]) for c in cc]
@@ -378,6 +440,18 @@ class Song:
                     found.setdefault((t, tuple(self.sections[letter][t])), []).append(letter)
         order = sorted(found.items(), key=lambda x: (TRACKS.index(x[0][0]), x[1]))
         return [(i + 1, t, letters[0], letters) for i, ((t, _), letters) in enumerate(order)]
+
+
+def catalog(folder=None):
+    """all song files of the folder songs -> [(file, Song)], sorted by the numbers of the songs"""
+    folder = folder or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'songs')
+    found = [(os.path.join(folder, n), s) for n in sorted(os.listdir(folder)) if n.endswith('.txt')
+             for s in load(os.path.join(folder, n))]
+    numbers = [s.number for _, s in found if s.number]
+    double = sorted({n for n in numbers if numbers.count(n) > 1})
+    if double:
+        raise SongError(f'the song number {double[0]} is used twice')
+    return sorted(found, key=lambda x: (x[1].number or 10000, x[0]))
 
 
 def load(path):

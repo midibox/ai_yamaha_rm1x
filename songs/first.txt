@@ -1,6 +1,7 @@
-# First set for the RM1x. The format is explained in README.md.
+# First set for the RM1x. The format is explained in docs/SCRIPTS.md.
 
 [Copper Weather]
+number   = 23
 style    = acid
 key      = G0 phr
 bass     = 0! 0 12~ 13 0 0! 12 0 1~ 0 0 12! 0 10 8~ 7
@@ -11,6 +12,7 @@ stab     = . . 1! . . . 1 . . . . 1 . . 1! .
 pad      = 1 1 2 1
 
 [Harbour Crane]
+number   = 24
 style    = techno
 key      = F0 min
 bass     = 0 . 0! 0 . 12 0 . 0! . 0 3~ 0 . 10 .
@@ -21,6 +23,7 @@ stab     = 1! . . 1 . . 1! . . . 1 . . . . .
 pad      = 1 1 6 7
 
 [Second Kitchen]
+number   = 25
 style    = house
 key      = C1 dor
 bass     = 0! . . 0 . 7 . 10~ 12 . . 0 . 10! . 9
@@ -31,6 +34,7 @@ stab     = . . 1! . . 1 . . . . 4! . . 4 . .
 pad      = 1 4 1 4
 
 [Night Bus Ticket]
+number   = 26
 style    = garage
 key      = D1 min
 bass     = 0! . . 0 . . 10~ 12 . . 0! . 3 . . 5
@@ -41,6 +45,7 @@ stab     = . . . 1! . . 1 . . 6 . . . 6! . .
 pad      = 1 6 4 5
 
 [Paper Lighthouse]
+number   = 27
 style    = trance
 key      = A0 min
 bass     = . . 0 12! . . 0 12 . . 0 12! . . 0 12
@@ -51,6 +56,8 @@ stab     = 1! . . 1 . . 1! . . 1 . . 1! . 1 .
 pad      = 1 6 3 7
 
 [Loose Paving]
+number   = 28
+lead slides = struck
 style    = breaks
 key      = E0 min
 bass     = 0! _ . 12 . . 0 . 3! . 0 . . 10~ 12 .
@@ -61,6 +68,8 @@ stab     = 1! . . . . . . 1 . . 1! . . . . .
 pad      = 1 1 6 5
 
 [Lift Operator]
+number   = 29
+lead slides = struck
 style    = electro
 key      = C1 min
 bass     = 0! 12 . 0 . 12 0! . 0 12 . 3 . 15~ 12 10
@@ -71,6 +80,7 @@ stab     = . . . . 1! . . . . . 1 . 1! . . .
 pad      = 1 1 6 7
 
 [Small Hinge]
+number   = 30
 style    = minimal
 key      = A0 min
 bass     = 0! . . . . . 0 . . 12 . . . 0! . .
@@ -81,6 +91,7 @@ stab     = . . . . . . 1! . . . . . . . . 1
 pad      = 1 1 1 6
 
 [Tunnel Clock]
+number   = 31
 style    = dark
 key      = F#0 phr
 bass     = 0! _ 0 . 1~ 0 . 0! . 0 _ . 12! . 8~ 7

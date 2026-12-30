@@ -12,7 +12,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 sys.path.insert(0, ROOT)
 from rm1x import device, gm, live, music, smf                                                        # noqa: E402
 from rm1x.check import check                                                               # noqa: E402
-from rm1x.song import BAR, KITS, LETTERS, SECTION_BARS, STYLES, TRACKS, VOICES, Song, SongError, find_voice, load  # noqa: E402
+from rm1x.song import BAR, KITS, LETTERS, SECTION_BARS, STYLES, TRACKS, VOICES, Song, SongError, catalog, find_voice, load  # noqa: E402
 
 FILE = os.path.join(ROOT, 'songs', 'first.txt')
 
@@ -119,6 +119,47 @@ class Songs(unittest.TestCase):
         first = [bar[0]['n'] for bar in s.bass[1]]
         self.assertEqual([n % 12 for n in first], [s.scale[x['n'] - 1] for x in s.pad])
 
+    def test_literal_bars_and_drums(self):
+        riff = '0! . 3~ 5 . 0 . . 7 _ . 0 . 10 . 0'
+        grids = ' '.join(['X...X...X...X...'] + ['................'] * 6 + ['2.............o.'])
+        f = fields(bass='\n'.join([riff] * 3 + ['0 ' * 16]), lead='\n'.join(['24 . . . ' * 4] * 4), stab='none', pad='none',
+                   drums='\n'.join([grids] * 8), **{'lead octave': '1'})
+        del f['bassfill'], f['leadfill']
+        s = Song('x', f)
+        self.assertEqual([check([s])[0], s.adjusted], [[], 0])
+        self.assertEqual(s.bass[1][:3], [music.parse_riff(riff, 16)] * 3)
+        self.assertEqual(s.sections['B']['lead'], [])
+        self.assertEqual({e.note for e in s.sections['D']['lead'] if hasattr(e, 'gate')}, {s.root + 36})
+        self.assertEqual([e.tick for e in s.sections['A']['kick']], list(range(0, 4 * BAR, 480)))
+        self.assertEqual(s.sections['H']['stab'] + s.sections['H']['pad'], [])
+        for change in (dict(bass='\n'.join([riff] * 3)), dict(drums=grids), dict(drums='\n'.join([grids[:-1]] * 8))):
+            self.assertRaises(SongError, Song, 'x', dict(f, **change))
+
+    def test_struck_slides_do_not_overlap(self):
+        for mode, overlaps in (('legato', True), ('struck', False)):
+            s = Song('x', fields(lead='12~ 15 . . ' * 4, **{'lead slides': mode}))
+            self.assertEqual(check([s])[0], [])
+            n = [e for e in s.sections['D']['lead'] if hasattr(e, 'gate')]
+            self.assertEqual(any(a.tick + a.gate > b.tick for a, b in zip(n, n[1:])), overlaps)
+            self.assertIn(127, [e.value for e in s.sections['D']['lead'] if not hasattr(e, 'gate') and e.cc == 65])
+
+    def test_lead_filter(self):
+        s = Song('x', fields(**{'lead filter': '-24'}))
+        self.assertIn(bytes([0xb5, 74, 40]), s.setup())
+        self.assertEqual(s.sections['D']['lead'][0].value, 40)
+        self.assertRaises(SongError, Song, 'x', fields(**{'lead filter': '80'}))
+
+    def test_all_song_files(self):
+        names = []
+        for file in sorted(os.listdir(os.path.join(ROOT, 'songs'))):
+            if file.endswith('.txt'):
+                songs = load(os.path.join(ROOT, 'songs', file))
+                self.assertEqual(check(songs)[0], [], file)
+                names += [s.name for s in songs]
+                self.assertTrue(all(s.number for s in songs), file)
+        self.assertEqual(len(names), len(set(names)))
+        self.assertEqual([s.number for _, s in catalog()], list(range(1, len(names) + 1)))
+
     def test_same_input_same_result(self):
         self.assertEqual([s.arrangement() for s in load(FILE)], [s.arrangement() for s in load(FILE)])
 
@@ -146,7 +187,7 @@ class Songs(unittest.TestCase):
         self.assertEqual(used, {(t, x) for t in TRACKS for x in LETTERS if s.sections[x][t]})
 
     def test_general_midi(self):
-        for s in load(FILE) + load(os.path.join(ROOT, 'songs', 'goa.txt')) + load(os.path.join(ROOT, 'songs', 'berlin.txt')):
+        for s in sum((load(os.path.join(ROOT, 'songs', f'{n}.txt')) for n in ('first', 'goa', 'berlin', 'sid_v2_replicas', 'sid_v2_styles')), []):
             events, bars = gm.arrangement(s)
             self.assertEqual(bars, 33)
             sounding = set()

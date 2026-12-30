@@ -2,6 +2,7 @@
 # Repeat the sections for a long development: live songs/berlin.txt 1 -s AABBCCDDEFFGGGHH
 
 [Glass Observatory]
+number   = 22
 style    = berlin
 key      = C1 min
 bpm      = 116
