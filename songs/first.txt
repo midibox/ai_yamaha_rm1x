@@ -1,0 +1,91 @@
+# First set for the RM1x. The format is explained in README.md.
+
+[Copper Weather]
+style    = acid
+key      = G0 phr
+bass     = 0! 0 12~ 13 0 0! 12 0 1~ 0 0 12! 0 10 8~ 7
+bassfill = 0! 12~ 13 12
+lead     = 12 . . 15! . 13~ 12 . . 19 . 17! . . 15 .
+leadfill = 20! 19~ 15 12
+stab     = . . 1! . . . 1 . . . . 1 . . 1! .
+pad      = 1 1 2 1
+
+[Harbour Crane]
+style    = techno
+key      = F0 min
+bass     = 0 . 0! 0 . 12 0 . 0! . 0 3~ 0 . 10 .
+bassfill = 0! . 10~ 12
+lead     = . 12 . . 19! . . 15 . . 12 . . 22~ 19 .
+leadfill = 24! . 22~ 19
+stab     = 1! . . 1 . . 1! . . . 1 . . . . .
+pad      = 1 1 6 7
+
+[Second Kitchen]
+style    = house
+key      = C1 dor
+bass     = 0! . . 0 . 7 . 10~ 12 . . 0 . 10! . 9
+bassfill = 7! . 9~ 10
+lead     = . . 12 . 15! . . 14 . . 10 . 12 . . .
+leadfill = 17! . 15 14
+stab     = . . 1! . . 1 . . . . 4! . . 4 . .
+pad      = 1 4 1 4
+
+[Night Bus Ticket]
+style    = garage
+key      = D1 min
+bass     = 0! . . 0 . . 10~ 12 . . 0! . 3 . . 5
+bassfill = 7!~ 5 . 3
+lead     = . . 19 . . 22! . . 17 . . 15 . . 12! .
+leadfill = 14! . 15~ 17
+stab     = . . . 1! . . 1 . . 6 . . . 6! . .
+pad      = 1 6 4 5
+
+[Paper Lighthouse]
+style    = trance
+key      = A0 min
+bass     = . . 0 12! . . 0 12 . . 0 12! . . 0 12
+bassfill = 0 0! 12 10
+lead     = 24! . 19 24 . 22 . 19! . 15 19 . 22! . 19 17
+leadfill = 27! 26~ 24 22
+stab     = 1! . . 1 . . 1! . . 1 . . 1! . 1 .
+pad      = 1 6 3 7
+
+[Loose Paving]
+style    = breaks
+key      = E0 min
+bass     = 0! _ . 12 . . 0 . 3! . 0 . . 10~ 12 .
+bassfill = 7! 5 3~ 0
+lead     = . . 12! . 15 . . 19 . 17~ 15 . . 12 . 10
+leadfill = 22!~ 19 15 .
+stab     = 1! . . . . . . 1 . . 1! . . . . .
+pad      = 1 1 6 5
+
+[Lift Operator]
+style    = electro
+key      = C1 min
+bass     = 0! 12 . 0 . 12 0! . 0 12 . 3 . 15~ 12 10
+bassfill = 0! 0 12 14
+lead     = 12! . . 12 15 . . 14! . . 12 . 7 . 10! .
+leadfill = 19! 17 15 14
+stab     = . . . . 1! . . . . . 1 . 1! . . .
+pad      = 1 1 6 7
+
+[Small Hinge]
+style    = minimal
+key      = A0 min
+bass     = 0! . . . . . 0 . . 12 . . . 0! . .
+bassfill = . 7 . 10!
+lead     = . . . 12 . . . . 15! . . . . . 19 .
+leadfill = . 22! . 19
+stab     = . . . . . . 1! . . . . . . . . 1
+pad      = 1 1 1 6
+
+[Tunnel Clock]
+style    = dark
+key      = F#0 phr
+bass     = 0! _ 0 . 1~ 0 . 0! . 0 _ . 12! . 8~ 7
+bassfill = 0! 1~ 0 .
+lead     = 12 . . . 13! . . . . 8~ 7 . . 12! . .
+leadfill = 20! . 19 13
+stab     = 1! . . . . . . . . . 2 . . 1! . .
+pad      = 1 2 1 7
