@@ -32,6 +32,7 @@ STYLES = dict(
     house=style(124, 56, 'HouseKit', 'MG Bass1', 'Organ1', 'St.EP1', 'WarmPad1', 0, 6, 65, 0),
     garage=style(131, 60, 'HouseKit', 'SineBass', 'Vibes1', 'Organ2', 'WarmPad2', 0, 0, 80, 0),
     trance=style(138, 50, 'TeknoKit', 'MonoBas1', 'Dual Saw', 'SyStack1', 'SynthPad', -4, 10, 45, 0),
+    berlin=style(116, 50, 'AnlgKit1', 'MG Bass3', 'MG Saw', 'Saw1 B', 'TronChor', -10, 26, 42, 0),
     goa=style(144, 50, 'TeknoKit', 'MG Bass1', 'BL Saw3', 'SwDual1B', 'Atms Pad', -8, 22, 45, 0),
     breaks=style(136, 52, 'BreakKit', 'OB Bass', 'SyncLd1', 'BrassHit', 'StringPd', -4, 10, 70, .2),
     electro=style(128, 50, 'AnlgKit1', 'OctBass1', 'SyncLd2', 'Syn Stab', 'PolySync', 0, 12, 55, .2),
@@ -53,6 +54,17 @@ SECTIONS = (
     ('F', 'Groove 2', 2, 3, 3, 0, 2, 2, 0, 1, 0, 1, None, 0, 0),
     ('G', 'Full 2', 2, 3, 3, 2, 2, 2, 2, 1, 1, 0, 'fill', 0, 6),
     ('H', 'Peak', 2, 3, 2, 2, 1, 2, 1, 1, 1, 1, 'fill', 6, 24))
+# styles with an own arrangement: a slow development of the sequences, without kick and snare
+LAYOUTS = dict(berlin=(
+    ('A', 'Drift', 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, None, 0, 0),
+    ('B', 'Sequence', 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, None, -36, -14),
+    ('C', 'Interlock', 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, None, -14, 0),
+    ('D', 'Solo', 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, None, 0, 12),
+    ('E', 'Void', 0, 0, 0, 0, 0, 0, 2, 0, 1, 0, None, 0, 0),
+    ('F', 'Sequence 2', 0, 0, 1, 0, 0, 2, 0, 1, 1, 0, None, -24, 6),
+    ('G', 'Flight', 0, 0, 2, 1, 1, 2, 2, 1, 1, 0, None, 6, 28),
+    ('H', 'Return', 0, 0, 1, 0, 0, 1, 0, 1, 1, 0, None, 10, -40)))
+FOLLOW = ('berlin',)            # styles whose sequences follow the chords of the pad
 LETTERS = ''.join(s[0] for s in SECTIONS)
 
 
@@ -122,7 +134,7 @@ class Song:
             self.voices['stab'] = find_voice(f['counter voice'])
         self._melody(f)
         self._drums()
-        self.sections = {s[0]: self._section(*s) for s in SECTIONS}
+        self.sections = {s[0]: self._section(*s) for s in LAYOUTS.get(self.style, SECTIONS)}
 
     # ---- material
 
@@ -135,33 +147,47 @@ class Song:
                 for x in riff[k]:
                     if x['n'] is None:
                         x['n'] = 0
+        self.pad = music.parse_chords(f['pad'], 4, 'pad')
+        if any(x['n'] is None for x in self.pad):
+            raise SongError('pad: one scale degree per bar expected, e.g. 1 1 6 7')
         b, bf, m, mf = (riff[k] for k in ('bass', 'bassfill', 'lead', 'leadfill'))
         self.bass = {1: music.develop('0 0f 0 0vf', b, bf, rng, 24), 2: music.develop('s v s vf', b, bf, rng, 24)}
         self.lead = {1: music.develop('0 0f 0v 0vf', m, mf, rng, 34), 2: music.develop('s 0f s 0vf', m, mf, rng, 34)}
+        if self.style in FOLLOW:                        # strict sequences, calm solo
+            degrees = [x['n'] for x in self.pad]
+            self.bass = {1: music.develop('0 0 0 0f', b, bf, rng, 24), 2: music.develop('0v 0 0v 0f', b, bf, rng, 24)}
+            self.lead = {1: music.develop('0 0f 0 0f', m, mf, rng, 34), 2: music.develop('0f 0 0f 0', m, mf, rng, 34)}
+            for v in self.bass.values():
+                music.follow(v, degrees, scale)
         pitches = sorted(x['n'] for x in m if x['n'] is not None)
         self.lead_root = self.root + 12
         while self.lead_root + pitches[len(pitches) // 2] < 60:
             self.lead_root += 12
         # the lead fits to every bar of both basslines, so that phrases can be combined freely
-        self.adjusted = music.fit(self.lead[1] + self.lead[2], self.bass[1] + self.bass[2],
-                                  self.lead_root - self.root, scale)
+        self.adjusted = sum(music.fit([bar], self._basses(i), self.lead_root - self.root, scale)
+                            for v in self.lead.values() for i, bar in enumerate(v))
         if 'counter' in f:
             self._counter(f)
         else:
             self.stab = music.parse_chords(f['stab'], 16, 'stab')
-        self.pad = music.parse_chords(f['pad'], 4, 'pad')
-        if any(x['n'] is None for x in self.pad):
-            raise SongError('pad: one scale degree per bar expected, e.g. 1 1 6 7')
+
+    def _basses(self, bar):
+        """bars of the bass which are played together with a bar of the melodies"""
+        lines = self.bass.values()
+        return [v[bar] for v in lines] if self.style in FOLLOW else [b for v in lines for b in v]
 
     def _counter(self, f):
         """second melody on the stab track, which fits to the bass and to both versions of the lead"""
         rng = random.Random('rm1x counter ' + self.name)
         c, cf = (music.parse_riff(f[k], n, k, self.scale) for k, n in (('counter', 16), ('counterfill', 4)))
-        self.counter = music.develop('0 0f 0v 0vf', c, cf, rng, 36)
+        form = '0 0f 0 0f' if self.style in FOLLOW else '0 0f 0v 0vf'
+        self.counter = music.develop(form, c, cf, rng, 36)
+        if self.style in FOLLOW:
+            music.follow(self.counter, [x['n'] for x in self.pad], self.scale)
         shift = self.lead_root - self.root
         for i, bar in enumerate(self.counter):
             leads = [[dict(x, n=None if x['n'] is None else x['n'] + shift) for x in v[i]] for v in self.lead.values()]
-            self.adjusted += music.fit([bar], self.bass[1] + self.bass[2] + leads, shift, self.scale)
+            self.adjusted += music.fit([bar], self._basses(i) + leads, shift, self.scale)
 
     def _drums(self):
         rng = self.rng

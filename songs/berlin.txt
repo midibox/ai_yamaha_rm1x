@@ -1,0 +1,15 @@
+# Berlin school of the 1970s: sequencer lines, Mellotron, a slow solo.
+# Repeat the sections for a long development: live songs/berlin.txt 1 -s AABBCCDDEFFGGGHH
+
+[Glass Observatory]
+style    = berlin
+key      = C1 min
+bpm      = 116
+bass     = 0! 12 7 0 10 12 3 7 0! 12 7 15 14 12 10 7
+bassfill = 0! 7 10 12
+lead     = 12 _ _ _ _ _ 15 14 _ _ 12 _ 10~ 7 _ _
+leadfill = 19 _ 17 15
+counter  = . . 19! . . 24 . . 22 . . 27! . . 26 .
+counterfill = 24 . 22 .
+pad      = 1 1 6 4
+echo     = 90

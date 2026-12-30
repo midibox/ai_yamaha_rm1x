@@ -26,6 +26,7 @@ FILLS = ['oooX', 'o.oX', '..oX', '.ooX', 'X.Xo', 'oXoX']
 GRIDS = dict(
     acid=(K4, S0, SCG, HO, HF, SH, PC), techno=(K4, S0, SCG, HO, HF, SH, PC),
     house=(K4, SC, SCG, HO, HF, SH, PC), trance=(K4, SC, SC + SCG[:1], HO, HF, SH, PS),
+    berlin=(K4[:2], S0, PS, HM[:2], HM, SH[:1], PS),
     goa=(K4, S0, SC, HO, HF, SH, PC),
     garage=(KG, SN, SNG, HG[:2], HG, SH[:1], PC), breaks=(KB, SN, SNG, HB[:2], HB, SH[1:3], PC),
     electro=(KE, SN, SNG, HE[:2], HE, SH[1:2], PS), minimal=(K4[:3], S0, PS[:3], HM[:1], HM, SH[:1], PC),

@@ -33,7 +33,7 @@ environment variable `RM1X_PORT`. On Windows a MIDI port can only be used by one
 | `python -m rm1x record songs/first.txt 1` | record song 1 into the Song mode |
 | `python -m rm1x phrases songs/first.txt 1` | how to turn the recorded song into patterns |
 | `python -m rm1x check songs/first.txt` | check a file after changes |
-| `python -m rm1x export songs/first.txt 1 -o song.mid` | MIDI file (format 0) for the RM1x; with `--gm` for everything else |
+| `python -m rm1x export songs/first.txt 1 -o song.mid` | MIDI file (format 0) for the RM1x; with `--gm` for everything else; `-s AABBCC` selects and repeats sections |
 | `python -m rm1x voices saw` | search in the voice list |
 | `python -m rm1x monitor` | show what the RM1x sends |
 
@@ -95,7 +95,9 @@ the VOICE submode. Single phrases can also be recorded directly:
     pad      = 1 1 2 1
 
 - **Name**: also selects the random variations and drum grids. Same name, same result.
-- **style**: acid, techno, house, garage, trance, goa, breaks, electro, minimal, dark. Selects drum grids, voices, tempo, swing.
+- **style**: acid, techno, house, garage, trance, goa, berlin, breaks, electro, minimal, dark. Selects drum grids, voices, tempo, swing.
+  berlin (Berlin school) has an own arrangement without kick: Drift, Sequence, Interlock, Solo, Void, Sequence 2,
+  Flight, Return. Its bass and counter sequences follow the chords of the pad.
 - **key**: root note of the bass with octave (C3 = 60) and scale: min, dor, phr (phrygian), hmi (harmonic
   minor), phm (phrygian dominant), maj, mix (mixolydian).
 - **bass, lead**: 16 steps in semitones above the root. `.` rest, `_` hold, `!` accent, `~` slide into the next step.

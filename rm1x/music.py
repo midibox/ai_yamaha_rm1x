@@ -70,6 +70,16 @@ def copy(riff):
     return [dict(x) for x in riff]
 
 
+def follow(bars, degrees, scale):
+    """moves every bar within the scale to a chord, like a sequencer which is transposed with the keyboard"""
+    for bar, degree in zip(bars, degrees):
+        steps = degree - 1 - (7 if degree > 4 else 0)   # to the nearest octave
+        for x in bar:
+            if x['n'] is not None:
+                k = 7 * (x['n'] // 12) + scale.index(x['n'] % 12) + steps
+                x['n'] = 12 * (k // 7) + scale[k % 7]
+
+
 def clash(a, b):
     """semitone, tritone or major seventh"""
     return (a - b) % 12 in (1, 6, 11)
@@ -123,8 +133,12 @@ def fit(bars, basses, shift, scale):
     """
     changes = 0
     for bar in bars:
+        original = [x['n'] for x in bar]
         for i, x in enumerate(bar):
             if x['n'] is None:
+                continue
+            if i and bar[i - 1]['s'] and original[i - 1] == x['n']:
+                x['n'] = bar[i - 1]['n']                # held note
                 continue
             low = {b[i]['n'] for b in basses if b[i]['n'] is not None}
 

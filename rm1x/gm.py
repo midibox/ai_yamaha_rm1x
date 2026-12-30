@@ -1,5 +1,6 @@
 """General MIDI version of a song, for all who don't have an RM1x."""
 from .drums import ROLES
+from .music import SongError
 from .song import BAR, LETTERS, PPQ, SECTION_BARS, TRACKS, MIX, Event, Note, clamp
 
 DRUMS = dict(kick=36, snare=38, clap=39, chh=42, ohh=46, crash=49, shaker=70, rim=37, cowbell=56,
@@ -9,7 +10,7 @@ PROGRAMS = dict(
     bass=(('Sine', 40), ('Tri', 40), ('', 39)),
     lead=(('Squr', 81), ('PWM', 81), ('Pulse', 81), ('Beep', 81), ('Organ', 17), ('Vibes', 12), ('', 82)),
     stab=(('Pulse', 81), ('Squ', 81), ('Organ', 17), ('EP', 5), ('Brass', 63), ('FM', 6), ('', 82)),
-    pad=(('Atms', 100), ('Choir', 92), ('Voice', 92), ('Vox', 92), ('Warm', 90), ('Sweep', 96), ('String', 51), ('', 91)))
+    pad=(('Atms', 100), ('TronChor', 53), ('TronStrn', 49), ('Choir', 92), ('Voice', 92), ('Vox', 92), ('Warm', 90), ('Sweep', 96), ('String', 51), ('', 91)))
 CHANNEL = dict(kick=9, snare=9, hats=9, perc=9, bass=0, lead=1, stab=2, pad=3)
 ECHO = dict(lead=(4, 40), stab=(5, 88))                 # channel and pan of the repeats
 DELAY = PPQ * 3 // 4                                    # dotted 8th, as on the RM1x
@@ -33,6 +34,8 @@ def arrangement(song, letters=LETTERS):
             channel(ECHO[t][0], program, volume, ECHO[t][1], reverb + 24)
     out = [Event(PPQ // 2 + i * 30, 0, m) for i, m in enumerate(setup)]
     out[0] = out[0]._replace(tick=0)
+    if not letters or set(letters) - set(LETTERS):
+        raise SongError(f'sections "{letters}": expected letters of {LETTERS}')
     end = (1 + len(letters) * SECTION_BARS) * BAR
     notes = {}                                          # (channel, note) -> [(start, end, velocity)]
     for k, letter in enumerate(letters):

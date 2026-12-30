@@ -112,6 +112,13 @@ class Songs(unittest.TestCase):
         self.assertEqual(s.grid, Song('x', fields()).grid)          # the drums stay
         self.assertRaises(SongError, Song, 'x', fields(counter='24 ' * 16))
 
+    def test_berlin_sequences_follow_the_chords(self):
+        s = load(os.path.join(ROOT, 'songs', 'berlin.txt'))[0]
+        self.assertEqual(check([s])[0], [])
+        self.assertEqual([x for v in s.sections.values() for x in v['kick'] + v['snare']], [])
+        first = [bar[0]['n'] for bar in s.bass[1]]
+        self.assertEqual([n % 12 for n in first], [s.scale[x['n'] - 1] for x in s.pad])
+
     def test_same_input_same_result(self):
         self.assertEqual([s.arrangement() for s in load(FILE)], [s.arrangement() for s in load(FILE)])
 
@@ -139,7 +146,7 @@ class Songs(unittest.TestCase):
         self.assertEqual(used, {(t, x) for t in TRACKS for x in LETTERS if s.sections[x][t]})
 
     def test_general_midi(self):
-        for s in load(FILE) + load(os.path.join(ROOT, 'songs', 'goa.txt')):
+        for s in load(FILE) + load(os.path.join(ROOT, 'songs', 'goa.txt')) + load(os.path.join(ROOT, 'songs', 'berlin.txt')):
             events, bars = gm.arrangement(s)
             self.assertEqual(bars, 33)
             sounding = set()
@@ -157,6 +164,15 @@ class Songs(unittest.TestCase):
                     if e.data[0] & 15 == 9:
                         self.assertIn(e.data[1], gm.DRUMS.values())
             self.assertEqual(sounding, set())
+
+    def test_repeated_sections(self):
+        s = load(os.path.join(ROOT, 'songs', 'berlin.txt'))[0]
+        for f in (s.arrangement, lambda x: gm.arrangement(s, x)):
+            self.assertEqual(f('ABB')[1], 13)
+            self.assertRaises(SongError, f, 'AX')
+        notes = [(e.tick, e.data) for e in s.arrangement('BB')[0] if e.tick >= BAR]
+        half = len(notes) // 2
+        self.assertEqual([(t + 4 * BAR, d) for t, d in notes[:half]], notes[half:])
 
     def test_checker_finds_mistakes(self):
         s = load(FILE)[0]

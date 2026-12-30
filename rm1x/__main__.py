@@ -24,7 +24,7 @@ from . import device, gm, live, smf
 from .check import check
 from .device import DeviceError
 from .live import pick, select_tracks
-from .song import BAR, KITS, LETTERS, SECTION_BARS, SECTIONS, TRACKS, VOICES, SongError, load
+from .song import BAR, KITS, LAYOUTS, LETTERS, SECTION_BARS, SECTIONS, TRACKS, VOICES, SongError, load
 
 
 def connect(port, need_input=False):
@@ -34,8 +34,8 @@ def connect(port, need_input=False):
     return (device.Input(i) if need_input else None), out
 
 
-def section_name(letter):
-    return next(s[1] for s in SECTIONS if s[0] == letter)
+def section_name(song, letter):
+    return next(s[1] for s in LAYOUTS.get(song.style, SECTIONS) if s[0] == letter)
 
 
 def only(events, tracks):
@@ -86,7 +86,7 @@ def cmd_play(o):
     def progress(bar):
         if bar < bars and bar % SECTION_BARS == 0:
             letter = letters[bar // SECTION_BARS]
-            print(f'  {letter} {section_name(letter)}', flush=True)
+            print(f'  {letter} {section_name(s, letter)}', flush=True)
     try:
         device.send_setup(out, s.setup())
         end = None
@@ -210,17 +210,18 @@ def cmd_phrases(o):
     print('\nPATCH screen: phrase per track and section\n\n              ' + ' '.join(f'{t:>5}' for t in TRACKS))
     for letter in LETTERS:
         cells = ' '.join(f'{number.get((t, letter)) or "-":>5}' for t in TRACKS)
-        print(f'{letter} {section_name(letter):12}{cells}')
+        print(f'{letter} {section_name(s, letter):12}{cells}')
 
 
 def cmd_export(o):
     s = pick(load(o.file), o.song)
     if os.path.exists(o.output):
         raise SongError(f'{o.output} already exists')
-    events, bars = gm.arrangement(s) if o.gm else s.arrangement()
+    letters = o.sections.upper()
+    events, bars = gm.arrangement(s, letters) if o.gm else s.arrangement(letters)
     with open(o.output, 'wb') as f:
         f.write(smf.dump(events, bars * BAR, s.bpm, s.name))
-    print(f'{o.output}: {bars} bars, section A starts in bar 2')
+    print(f'{o.output}: {bars} bars, {bars * 240 / s.bpm:.0f} seconds, the music starts in bar 2')
 
 
 def cmd_voices(o):
@@ -283,6 +284,7 @@ def main(argv=None):
     command('voices', cmd_voices).add_argument('text', nargs='?')
     p = command('export', cmd_export, song=True)
     p.add_argument('-o', '--output', required=True)
+    p.add_argument('-s', '--sections', default=LETTERS, help=f'order of the sections (default {LETTERS})')
     p.add_argument('--gm', action='store_true', help='General MIDI sounds, for players without an RM1x')
     p = command('play', cmd_play, song=True, midi=True)
     p.add_argument('-s', '--sections', default=LETTERS, help=f'e.g. DH (default {LETTERS})')
