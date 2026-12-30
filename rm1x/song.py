@@ -43,7 +43,7 @@ STYLES = dict(
     breaks=style(136, 52, 'BreakKit', 'OB Bass', 'SyncLd1', 'BrassHit', 'StringPd', -4, 10, 70, .2),
     electro=style(128, 50, 'AnlgKit1', 'OctBass1', 'SyncLd2', 'SwDual2B', 'PolySync', 0, 12, 55, .2),
     minimal=style(126, 54, 'RhBoxKit', 'Tri Bass', 'BeepLead', 'ColdStab', 'SmokyPad', 0, 8, 60, 0),
-    dark=style(130, 50, 'Hard Kit', 'BL Dist1', 'Wah Saw', 'GiantStb', 'AnaDrone', -16, 20, 75, .3))
+    dark=style(130, 50, 'Hard Kit', 'BL Dist3', 'Wah Saw', 'GiantStb', 'AnaDrone', -16, 20, 75, .3))
 
 # volume, pan, reverb send, delay send
 MIX = dict(kick=(112, 64, 0, 0), snare=(96, 64, 26, 0), hats=(80, 70, 8, 0), perc=(76, 52, 28, 14),
@@ -95,7 +95,7 @@ def find_voice(name, drum=False):
 
 class Song:
     """sections: {letter: {track: [Note or Control]}}, ticks count from the start of the section"""
-    FIELDS = set('style key bpm swing kit bass bassfill lead leadfill stab pad counter counterfill echo drums number'.split() + ['lead octave', 'lead slides', 'lead filter']
+    FIELDS = set('style key bpm swing kit bass bassfill lead leadfill stab pad counter counterfill echo drums number'.split() + ['lead octave', 'lead slides', 'lead filter', 'stab notes']
                  + [f'{t} voice' for t in ('bass', 'lead', 'stab', 'pad', 'counter')]
                  + [f'{t} {k}' for t in TRACKS for k in ('volume', 'sections', 'echo')]
                  + ['second kit'] + [f'{t} second {k}' for t in TRACKS[:4] for k in ('kit', 'volume')])
@@ -138,6 +138,9 @@ class Song:
         self.swing = self._number(f, 'swing', st['swing'], 50, 75)
         if f.get('lead slides', 'legato') not in ('legato', 'struck'):
             raise SongError('lead slides: expected legato or struck')
+        if f.get('stab notes', 'chord') not in ('chord', 'single'):
+            raise SongError('stab notes: expected chord or single')
+        self.stab_single = f.get('stab notes') == 'single'
         self.lead_filter = int(self._number(f, 'lead filter', 0, -64, 63))
         self.legato = f.get('lead slides') != 'struck'
         self.volume = {t: int(self._number(f, f'{t} volume', MIX[t][0], 0, 127)) for t in TRACKS}
@@ -363,7 +366,12 @@ class Song:
                     while j < 15 and self.stab[j]['s'] and self.stab[j + 1]['n'] == x['n']:
                         j += 1
                     others = [n for n in low[i:j + 1] + top[i:j + 1] if n is not None]
-                    for n in music.chord(x['n'], self.root, self.scale, 57):
+                    tones = music.chord(x['n'], self.root, self.scale, 57)
+                    if self.stab_single:                # the root, or another note if it clashes
+                        root = self.root + self.scale[x['n'] - 1]
+                        fitting = [n for n in tones if not any(music.clash(n, o) for o in others)]
+                        tones = sorted(fitting, key=lambda n: (n - root) % 12 != 0)[:1]
+                    for n in tones:
                         if not any(music.clash(n, o) for o in others):
                             length = (j - i) * STEP + 70
                             out['stab'].append(Note(self._at(b * 16 + i), length, n, 112 if x['a'] else 88))

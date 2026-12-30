@@ -71,6 +71,7 @@ played (`status`). Use number and name in your answers.
 | without drums / only bass and kick / everything again | `cue -t -kick,snare,hats,perc` / `cue -t bass,kick` / `cue -t all` |
 | immediately | `--now`: at the next bar instead of after the section |
 | other notes, voices, kit, tempo, swing | edit the song in the file, `check`, then `cue <number>` with the same sections |
+| stabs are muddy, or thump | `stab notes = single`, or a `fast,short,tonal` voice |
 | second melody instead of chords | `counter` and `counterfill` instead of `stab` (goa, trance) |
 | notes of the lead seem to be skipped | `lead slides = struck`: use it for all leads which fade out quickly, e.g. SyncLd1, SyncLd2 |
 | lead darker or brighter | `lead filter = -64..63` (steps of about 20) |

@@ -150,6 +150,7 @@ interface (without it the names are shown), or set the environment variable `RM1
 - **lead slides**: `legato` (default, only the pitch glides) or `struck` (every note is struck, for sounds which fade out quickly).
 - **lead filter**: -64 (dark) to 63 (bright), default 0.
 - **stab** and **pad** can be `none`.
+- **stab notes**: `chord` (default) or `single`, only the root of the chord (another note if it clashes). For sounds with a hit or a chord inside, e.g. BrassHit.
 - **`<track>` volume**: 0-127, e.g. `bass volume = 64`. Defaults: kick 112, snare 96, hats 80, perc 76, bass 104, lead 82, stab 74, pad 64.
   General MIDI files have one common volume for all drums.
 - **`<track>` echo**: 0-127, delay send of one track, e.g. `snare echo = 30`. Not contained in General MIDI files.

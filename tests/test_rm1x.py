@@ -168,6 +168,18 @@ class Songs(unittest.TestCase):
         self.assertIn(bytes([0xb1, 94, 0]), normal.setup())
         self.assertRaises(SongError, Song, 'x', fields(**{'snare echo': '128'}))
 
+    def test_single_stab_notes(self):
+        stab = '1 . . . 4 . . . 6 . . . 7 . . .'
+        extra = dict(key='A0 min', bass='. ' * 15 + '0', bassfill='. . . 0', stab=stab)
+        chords, single = Song('x', fields(**extra)), Song('x', fields(**extra, **{'stab notes': 'single'}))
+        self.assertEqual([e.note % 12 for e in single.sections['F']['stab']][:4], [9, 2, 5, 7])     # A D F G
+        self.assertEqual({(e.tick, e.note) for e in single.sections['F']['stab']} - {(e.tick, e.note) for e in chords.sections['F']['stab']}, set())
+        extra.update(bass='0 . . . 1 . . . ' * 2, bassfill='1 . . .', key='A0 phr')           # the bass clashes with the root
+        chords, single = Song('x', fields(**extra)), Song('x', fields(**extra, **{'stab notes': 'single'}))
+        hits = [e.tick for e in single.sections['F']['stab']]
+        self.assertEqual((hits, len(hits)), (sorted({e.tick for e in chords.sections['F']['stab']}), len(set(hits))))
+        self.assertRaises(SongError, Song, 'x', fields(**{'stab notes': 'two'}))
+
     def test_second_kit(self):
         extra = {'kit': 'SynthKit', 'second kit': 'SE Kit', 'snare second kit': 'GH', 'hats second kit': 'H'}
         s, normal = Song('x', fields(**extra)), Song('x', fields(kit='SynthKit'))

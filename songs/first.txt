@@ -65,6 +65,8 @@ bassfill = 7! 5 3~ 0
 lead     = . . 12! . 15 . . 19 . 17~ 15 . . 12 . 10
 leadfill = 22!~ 19 15 .
 stab     = 1! . . . . . . 1 . . 1! . . . . .
+stab notes = single
+stab volume = 97
 pad      = 1 1 6 5
 
 [Lift Operator]
@@ -96,7 +98,10 @@ style    = dark
 key      = F#0 phr
 bass     = 0! _ 0 . 1~ 0 . 0! . 0 _ . 12! . 8~ 7
 bassfill = 0! 1~ 0 .
+bass volume = 90
 lead     = 12 . . . 13! . . . . 8~ 7 . . 12! . .
 leadfill = 20! . 19 13
 stab     = 1! . . . . . . . . . 2 . . 1! . .
+stab notes = single
+stab volume = 97
 pad      = 1 2 1 7
