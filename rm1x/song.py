@@ -27,21 +27,21 @@ def style(bpm, swing, kit, bass, lead, stab, pad, cut=0, res=0, gate=55, dense=0
 
 # cut/res: filter of the bass, gate: length of its notes in %, dense: chance that rests get a low note
 STYLES = dict(
-    acid=style(132, 50, 'TeknoKit', 'BL Saw1', 'BL Squr1', 'Syn Stab', 'AnalogPd', -14, 34, 55, .5),
+    acid=style(132, 50, 'TeknoKit', 'BL Saw1', 'BL Squr1', 'SwDual2B', 'AnalogPd', -14, 34, 55, .5),
     techno=style(134, 50, 'TeknoKit', 'DeepBass', 'PWM Solo', 'HardStab', 'SweepPd1', -6, 14, 60, .2),
     house=style(124, 56, 'HouseKit', 'MG Bass1', 'Organ1', 'St.EP1', 'WarmPad1', 0, 6, 65, 0),
     garage=style(131, 60, 'HouseKit', 'SineBass', 'Vibes1', 'Organ2', 'WarmPad2', 0, 0, 80, 0),
     trance=style(138, 50, 'TeknoKit', 'MonoBas1', 'Dual Saw', 'SyStack1', 'SynthPad', -4, 10, 45, 0),
-    wet=style(128, 50, 'TeknoKit', 'BL Saw2', 'SyncLd1', 'Syn Stab', 'AnalogPd', -20, 40, 55, .8),
+    wet=style(128, 50, 'TeknoKit', 'BL Saw2', 'SyncLd1', 'SwDual2B', 'AnalogPd', -20, 40, 55, .8),
     detroit=style(126, 52, 'TeknoKit', 'OctBass1', 'SyncLd2', 'SyStack1', 'StringPd', -4, 10, 55, .2),
-    clash=style(126, 50, 'AnlgKit2', 'MG Bass2', 'Dual Saw', 'Syn Stab', 'PolySync', 0, 14, 50, .2),
-    miami=style(125, 50, 'AnlgKit2', 'SineBass', 'BeepLead', 'Syn Stab', 'WarmPad1', 0, 0, 85, 0),
+    clash=style(126, 50, 'AnlgKit2', 'MG Bass2', 'Dual Saw', 'SwDual2B', 'PolySync', 0, 14, 50, .2),
+    miami=style(125, 50, 'AnlgKit2', 'SineBass', 'BeepLead', 'SwDual2B', 'WarmPad1', 0, 0, 85, 0),
     rave=style(138, 50, 'BreakKit', 'HdCorBa1', 'BuzzSolo', 'OrganStb', 'Angels', 0, 12, 60, 0),
     sid=style(135, 50, 'SynthKit', 'BL Squr2', 'Pulse A', 'Square B', 'SquarePd', 4, 10, 60, .2),
     berlin=style(116, 50, 'AnlgKit1', 'MG Bass3', 'MG Saw', 'Saw1 B', 'TronChor', -10, 26, 42, 0),
     goa=style(144, 50, 'TeknoKit', 'MG Bass1', 'BL Saw3', 'SwDual1B', 'Atms Pad', -8, 22, 45, 0),
     breaks=style(136, 52, 'BreakKit', 'OB Bass', 'SyncLd1', 'BrassHit', 'StringPd', -4, 10, 70, .2),
-    electro=style(128, 50, 'AnlgKit1', 'OctBass1', 'SyncLd2', 'Syn Stab', 'PolySync', 0, 12, 55, .2),
+    electro=style(128, 50, 'AnlgKit1', 'OctBass1', 'SyncLd2', 'SwDual2B', 'PolySync', 0, 12, 55, .2),
     minimal=style(126, 54, 'RhBoxKit', 'Tri Bass', 'BeepLead', 'ColdStab', 'SmokyPad', 0, 8, 60, 0),
     dark=style(130, 50, 'Hard Kit', 'BL Dist1', 'Wah Saw', 'GiantStb', 'AnaDrone', -16, 20, 75, .3))
 
