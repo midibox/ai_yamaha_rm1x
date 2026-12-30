@@ -97,7 +97,7 @@ class Song:
     """sections: {letter: {track: [Note or Control]}}, ticks count from the start of the section"""
     FIELDS = set('style key bpm swing kit bass bassfill lead leadfill stab pad counter counterfill echo drums number'.split() + ['lead octave', 'lead slides', 'lead filter']
                  + [f'{t} voice' for t in ('bass', 'lead', 'stab', 'pad', 'counter')]
-                 + [f'{t} {k}' for t in TRACKS for k in ('volume', 'sections')]
+                 + [f'{t} {k}' for t in TRACKS for k in ('volume', 'sections', 'echo')]
                  + ['second kit'] + [f'{t} second kit' for t in TRACKS[:4]])
 
     def __init__(self, name, fields):
@@ -142,6 +142,8 @@ class Song:
         self.legato = f.get('lead slides') != 'struck'
         self.volume = {t: int(self._number(f, f'{t} volume', MIX[t][0], 0, 127)) for t in TRACKS}
         self.echo = self._number(f, 'echo', 44, 0, 127)
+        # delay send of each track: its own value, or the default level scaled with the echo of the song
+        self.sends = {t: int(self._number(f, f'{t} echo', clamp(MIX[t][3] * self.echo / 44), 0, 127)) for t in TRACKS}
         self.rng = random.Random('rm1x ' + self.name)   # the same name gives the same result
         self.voices = {t: find_voice(f.get('kit', st['kit']), True) for t in TRACKS[:4]}
         self.voices.update({t: find_voice(f.get(f'{t} voice', st[t])) for t in TRACKS[4:]})
@@ -437,8 +439,7 @@ class Song:
         if self.second_kit:
             parts += [(ch + 8, t, self.second_kit) for ch, t in enumerate(TRACKS[:4]) if self.second[t]]
         for ch, t, (msb, lsb, program, _) in parts:
-            volume, (_, pan, reverb, delay) = self.volume[t], MIX[t]
-            delay = clamp(delay * self.echo / 44)       # echo = delay send of the lead
+            volume, (_, pan, reverb, _), delay = self.volume[t], MIX[t], self.sends[t]
             cc = [(0, msb), (32, lsb), None, (7, volume), (10, pan), (11, 127), (1, 0), (91, reverb), (93, 0), (94, delay)]
             if t not in TRACKS[:4]:
                 cut, res = (self.st['cut'], self.st['res']) if t == 'bass' else (self.lead_filter if t == 'lead' else 0, 0)

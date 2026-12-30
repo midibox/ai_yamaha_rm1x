@@ -78,6 +78,7 @@ played (`status`). Use number and name in your answers.
 | track enters later, "start with drums only" | `<track> sections = DFGH` for every track which has to wait |
 | drum sounds which change slowly | `second kit`, and the sections for each drum track; `drums` with 32 lines varies every bar |
 | more or less echo | `echo = 0..127` in the song (default 44) |
+| echo for one track, e.g. the snare | `<track> echo = 0..127`, about 30 is slight |
 | longer, slow development | repeat letters: `-s ABBCCDDEFFGGGHH` |
 | replica of an existing pattern | literal bars and `drums` grids, see `docs/SCRIPTS.md`. Never change its notes |
 | other drums or variations | new name, e.g. "Night Convoy II" |

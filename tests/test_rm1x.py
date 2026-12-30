@@ -160,6 +160,14 @@ class Songs(unittest.TestCase):
         self.assertFalse(any(s.sections[k]['pad'] for k in LETTERS))
         self.assertRaises(SongError, Song, 'x', fields(**{'kick volume': '128'}))
 
+    def test_echo_of_a_track(self):
+        s = Song('x', fields(kit='SynthKit', **{'snare echo': '30', 'second kit': 'SE Kit', 'snare second kit': 'H'}))
+        normal = Song('x', fields(kit='SynthKit'))
+        for m in (bytes([0xb1, 94, 30]), bytes([0xb9, 94, 30]), bytes([0xb5, 94, 44])):
+            self.assertIn(m, s.setup())
+        self.assertIn(bytes([0xb1, 94, 0]), normal.setup())
+        self.assertRaises(SongError, Song, 'x', fields(**{'snare echo': '128'}))
+
     def test_second_kit(self):
         extra = {'kit': 'SynthKit', 'second kit': 'SE Kit', 'snare second kit': 'GH', 'hats second kit': 'H'}
         s, normal = Song('x', fields(**extra)), Song('x', fields(kit='SynthKit'))

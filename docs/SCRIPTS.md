@@ -114,6 +114,7 @@ the VOICE submode. Single phrases can also be recorded directly:
 - **stab** and **pad** can be `none`.
 - **`<track>` volume**: 0-127, e.g. `bass volume = 64`. Defaults: kick 112, snare 96, hats 80, perc 76, bass 104, lead 82, stab 74, pad 64.
   General MIDI files have one common volume for all drums.
+- **`<track>` echo**: 0-127, delay send of one track, e.g. `snare echo = 30`. Not contained in General MIDI files.
 - **`<track>` sections**: the track only plays in these sections, e.g. `bass sections = DFGH` for a late entry, or `none`. It can't add
   a track to a section where the arrangement has none.
 

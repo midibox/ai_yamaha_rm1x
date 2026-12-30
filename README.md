@@ -64,7 +64,7 @@ result by listening. Songs, styles, live player and MIDI export can be used agai
 | | Examples |
 |---|---|
 | New songs | "a dark acid track with 128 BPM" - "1970s Berlin school" - "three more like that" |
-| Changes | "more squelch on the lead" - "other chord sounds" - "slower and darker" - "drums louder" - "no chords" |
+| Changes | "more squelch on the lead" - "other chord sounds" - "slower and darker" - "drums louder" - "no chords" - "a slight echo on the snare" |
 | Arrangement | "start with drums only, and add the bass later" - "vary the beat every 4 measures" |
 | Playing | "without drums" - "only bass and kick" - "go to the break" - "only the peak" - "stop" |
 | Comparing | "play 12" - "three variations of this one" - "give me 3 versions of the drum sounds" - "next version" |
