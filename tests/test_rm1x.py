@@ -315,7 +315,8 @@ class Sounds(unittest.TestCase):
         found = sounds.select('dark, slow')
         self.assertIn(key('StringPd'), found)
         self.assertNotIn(key('BL Dist1'), found)
-        self.assertIn(key('AnalogPd'), sounds.similar(key('StringPd'))[:5])
+        self.assertIn(key('SynthPad'), sounds.similar(key('StringPd'))[:5])
+        self.assertIn('fast', sounds.words(sounds.SOUNDS[key('OB Bass')]))       # swells, but is loud from the beginning
         self.assertNotIn(key('StringPd'), sounds.similar(key('StringPd')))
         self.assertRaises(SongError, sounds.select, 'beautiful')
 

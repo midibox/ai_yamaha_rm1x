@@ -17,7 +17,7 @@ def colour(s):
 
 
 def words(s):
-    """dark/medium/bright, fast/soft/slow attack, short/decaying/long when held, tonal/mixed (chords, detuned)/noisy"""
+    """dark/medium/bright, fast/soft/slow attack, short/decaying/long when held, tonal/mixed/noisy: share of the played note"""
     c = colour(s)
     out = ['dark' if c < 2 else 'medium' if c < 5 else 'bright',
            'fast' if s['attack'] < 30 else 'soft' if s['attack'] < 150 else 'slow',

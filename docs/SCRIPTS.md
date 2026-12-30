@@ -84,9 +84,9 @@ All 654 voices of the banks 63/0-63/6 were measured with a real RM1x (`rm1x/soun
 | Words | |
 |---|---|
 | dark, medium, bright | brightness in relation to the played note |
-| fast, soft, slow | attack: below 30 ms, below 150 ms, longer |
+| fast, soft, slow | attack, time until half of the maximum level is reached: below 30 ms, below 150 ms, longer |
 | short, decaying, long | what remains after 0.7 s while the key is held |
-| tonal, mixed, noisy | one clear note; chords, detuned or percussive sounds; noise and effects |
+| tonal, mixed, noisy | how much of the sound belongs to the played note; `mixed` can be detuned, percussive, or contain other pitches |
 | wide, ringing | stereo; still sounds after the key was released |
 
 The loudness in dB helps to select the volume of a track. All values are for one note and velocity: sequences, slow filter movements and other
