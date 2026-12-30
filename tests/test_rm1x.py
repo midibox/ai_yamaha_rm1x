@@ -327,6 +327,27 @@ class Listen(unittest.TestCase):
         self.assertGreater(listen.measure(tone(60, .1))['low'], listen.measure(tone(60, .1))['mid'] + 30)
         self.assertLess(listen.measure(tone(1000, 0))['peak'], -100)
 
+    @unittest.skipUnless(_numpy(), 'needs numpy')
+    def test_audio_clock_which_differs(self):
+        np = _numpy()
+        r = listen.Recorder.__new__(listen.Recorder)
+        r.np, r.columns, r.blocks, r.position, r.faults = np, [0, 1], [], 0, 0
+        rate, size, clock = 44100 * (1 - 150e-6), 512, time.perf_counter
+        now = [0.]
+        listen.time.perf_counter = lambda: now[0]
+        try:
+            for minute in range(15):                    # a pulse at every full minute + 1 s
+                pulse = round((minute * 60 + 1) * rate)
+                while r.position < (minute * 60 + 2.2) * rate:
+                    n = np.arange(r.position, r.position + size)
+                    now[0] = (r.position + size) / rate + (.004 if r.position // size % 3 else 0)    # some blocks are late
+                    r._receive(np.stack([n == pulse] * 2, 1).astype('float32'), size, None, None)
+                x = r.cut(minute * 60 + .9, minute * 60 + 1.9)
+                self.assertEqual(len(x), 44100)
+                self.assertAlmostEqual(int(np.argmax(x[:, 0])) / 44100, .1, delta=.002)
+        finally:
+            listen.time.perf_counter = clock
+
     def test_advice(self):
         def row(letter, track, loud, kit=1, peak=-20.):
             return letter, track, kit, dict(loud=loud, peak=peak)

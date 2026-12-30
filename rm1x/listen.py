@@ -50,20 +50,19 @@ class Recorder:
             names = ''.join(f'\n  {d["name"]} ({d["max_input_channels"]} inputs)' for d in self.sd.query_devices() if d['max_input_channels'])
             raise SongError(f'select the audio interface which is connected to the RM1x with --audio and --inputs. Found:{names}')
         self.index, self.name = found[0][0], found[0][1]['name']
-        self.columns, self.blocks, self.position, self.start, self.faults = [i - 1 for i in inputs], [], 0, None, 0
+        self.columns, self.blocks, self.position, self.faults = [i - 1 for i in inputs], [], 0, 0
 
     def _receive(self, data, frames, _time, status):
-        if self.start is None:
-            self.start = time.perf_counter() - frames / RATE
         self.faults += bool(status)
-        self.blocks.append((self.position, data[:, self.columns].copy()))
+        # time of the first sample of the recording, as seen from this block
+        self.blocks.append((self.position, data[:, self.columns].copy(), time.perf_counter() - (self.position + frames) / RATE))
         self.position += frames
 
     def __enter__(self):
         self.stream = self.sd.InputStream(samplerate=RATE, channels=max(self.columns) + 1, device=self.index, dtype='float32', callback=self._receive)
         self.stream.start()
         end = time.perf_counter() + 3
-        while not any(b.any() for _, b in list(self.blocks)):       # an analog input always has some noise
+        while not any(b.any() for _, b, _ in list(self.blocks)):       # an analog input always has some noise
             if time.perf_counter() > end:
                 self.__exit__()
                 raise SongError(f'{self.name} only delivers digital silence. macOS: allow the microphone for the program in which '
@@ -77,10 +76,23 @@ class Recorder:
         self.stream.close()
 
     def cut(self, begin, end):
-        """samples between two times of time.perf_counter(); older ones are dropped"""
-        blocks = list(self.blocks)
-        first, a, b = blocks[0][0], int((begin - self.start) * RATE), int((end - self.start) * RATE)
-        x = self.np.concatenate([b for _, b in blocks])[a - first:b - first]
+        """samples between two times of time.perf_counter(); older ones are dropped
+
+        The clocks of the audio interface and the computer differ (0.1 s in 15 minutes), therefore only the latest
+        blocks are used for the start time. The minimum is the block which was delivered without delay.
+        """
+        limit = time.perf_counter() + 1                 # the last samples arrive later, in blocks of up to 0.1 s
+        while True:
+            blocks = list(self.blocks)
+            start = min(t for _, _, t in blocks[-200:])
+            if start + self.position / RATE > end + 0.01 or time.perf_counter() > limit:
+                break
+            time.sleep(0.01)
+        first, a = blocks[0][0], round((begin - start) * RATE)
+        b = a + round((end - begin) * RATE)
+        x = self.np.concatenate([d for _, d, _ in blocks])[max(0, a - first):b - first]
+        if len(x) < b - a:
+            raise SongError('the recording is incomplete, measure again')
         del self.blocks[:max(0, len(blocks) - 200)]
         return x
 
@@ -107,7 +119,7 @@ def record(song, letters, tracks, out, recorder, report=None):
                 out.send(bytes([0xb0 | ch, 123, 0]))
             time.sleep(TAIL)
             kit = 2 if t and song.channel(t, letter) > 7 else 1
-            result.append((letter, t, kit, recorder.cut(begin, time.perf_counter() - 0.05)))
+            result.append((letter, t, kit, recorder.cut(begin, time.perf_counter())))
             if report:
                 report(*result[-1])
     return result
