@@ -10,7 +10,7 @@ import unittest
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 sys.path.insert(0, ROOT)
-from rm1x import device, gm, listen, live, music, smf                                                        # noqa: E402
+from rm1x import device, gm, listen, live, music, smf, sounds                                                        # noqa: E402
 from rm1x.check import check                                                               # noqa: E402
 from rm1x.song import BAR, KITS, LETTERS, SECTION_BARS, STYLES, TRACKS, VOICES, Song, SongError, catalog, find_voice, load  # noqa: E402
 
@@ -299,6 +299,25 @@ class Songs(unittest.TestCase):
             else:
                 pos, count = pos + (2 if st & 0xf0 == 0xc0 else 3), count + 1
         self.assertEqual((tick, count), (bars * BAR, len(events)))
+
+
+class Sounds(unittest.TestCase):
+    def test_all_voices_are_measured(self):
+        voices = {f'{b}/{i}' for b in VOICES if b.startswith('63/') for i in range(1, len(VOICES[b]) + 1)}
+        self.assertEqual(set(sounds.SOUNDS), voices)
+        for s in sounds.SOUNDS.values():
+            self.assertTrue(-70 < s['loud'] < 0 and s['bright'] <= s['top'] and s['note'] in (36, 60))
+            self.assertTrue(set(sounds.words(s)) <= set(sounds.WORDS))
+
+    def test_search(self):
+        def key(name):
+            return '{}/{}/{}'.format(*find_voice(name)[:3])
+        found = sounds.select('dark, slow')
+        self.assertIn(key('StringPd'), found)
+        self.assertNotIn(key('BL Dist1'), found)
+        self.assertIn(key('AnalogPd'), sounds.similar(key('StringPd'))[:5])
+        self.assertNotIn(key('StringPd'), sounds.similar(key('StringPd')))
+        self.assertRaises(SongError, sounds.select, 'beautiful')
 
 
 def _numpy():

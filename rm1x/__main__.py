@@ -13,6 +13,7 @@
   python -m rm1x record 12                 --pattern D --track bass    one phrase into the Pattern mode
   python -m rm1x export 12                 -o song.mid MIDI file for the RM1x; --gm: for all other players
   python -m rm1x voices saw                           search in the voice list
+  python -m rm1x voices --sound dark,slow             search by the measured sound; --like StringPd: similar voices
   python -m rm1x listen 12                 -s DH --audio Multiface --inputs 1,2    measure every track
   python -m rm1x monitor                              show received MIDI messages
 """
@@ -21,11 +22,11 @@ import os
 import sys
 import time
 
-from . import device, gm, listen, live, smf
+from . import device, gm, listen, live, smf, sounds
 from .check import check
 from .device import DeviceError
 from .live import pick, select_tracks
-from .song import BAR, KITS, LAYOUTS, LETTERS, SECTION_BARS, SECTIONS, TRACKS, VOICES, SongError, catalog, load
+from .song import BAR, KITS, LAYOUTS, LETTERS, SECTION_BARS, SECTIONS, TRACKS, VOICES, SongError, catalog, find_voice, load
 
 
 def connect(port, need_input=False):
@@ -247,6 +248,21 @@ def cmd_export(o):
 
 def cmd_voices(o):
     text = (o.text or '').lower()
+    if o.sound or o.like:
+        keys = sounds.select(o.sound) if o.sound else list(sounds.SOUNDS)
+        if o.like:
+            voice = '{}/{}/{}'.format(*find_voice(o.like)[:3])
+            if voice not in sounds.SOUNDS:
+                raise SongError(f'{o.like} is not measured')
+            keys = [k for k in [voice] + sounds.similar(voice) if k in keys or k == voice][:16]
+        else:
+            keys.sort(key=lambda k: sounds.colour(sounds.SOUNDS[k]))
+        for k in keys:
+            bank, program = k.rsplit('/', 1)
+            name, s = VOICES[bank][int(program) - 1], sounds.SOUNDS[k]
+            if text in name.lower():
+                print(f'{k:9} {name:9} {s["loud"]:6.1f} dB  {" ".join(sounds.words(s))}')
+        return
     for bank, names in VOICES.items():
         for i, n in enumerate(names, 1):
             if text in n.lower():
@@ -344,7 +360,10 @@ def main(argv=None):
     command('list', cmd_list, file=True)
     command('check', cmd_check, file=True)
     command('phrases', cmd_phrases, song=True)
-    command('voices', cmd_voices).add_argument('text', nargs='?')
+    p = command('voices', cmd_voices)
+    p.add_argument('text', nargs='?')
+    p.add_argument('--sound', help=f'measured sound, e.g. dark,slow ({" ".join(sounds.WORDS)})')
+    p.add_argument('--like', metavar='VOICE', help='voices which sound similar, the best match first')
     p = command('export', cmd_export, song=True)
     p.add_argument('-o', '--output', required=True)
     p.add_argument('-s', '--sections', default=LETTERS, help=f'order of the sections (default {LETTERS})')

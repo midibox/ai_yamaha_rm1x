@@ -96,6 +96,14 @@ Work in small steps, one change per remark, and let the player run:
 
 Tracks: kick, snare, hats, perc, bass, lead, stab, pad. Search voices with `python -m rm1x voices <text>`.
 
+**Never choose a voice only by its name.** Look at its measured sound: `voices <text> --sound long`, `voices --like <voice>`. Words: dark medium
+bright, fast soft slow (attack), short decaying long, tonal mixed noisy, wide, ringing.
+
+- Chords and pads: `tonal`. Single notes of `mixed` voices often contain a chord already, so chords become muddy.
+- Fast sequences and stabs: `fast`. Voices with a `slow` attack are hardly audible there. Long pads: `long`, not `decaying`.
+- "darker", "softer", "shorter": take voices from `--like <current voice>` with the wanted word, and offer up to three.
+- If the new voice has another loudness (dB), correct `<track> volume`.
+
 ## Measuring the sound
 
 Offer it if the user is unsure about the mix, or if you guess volumes. It needs the audio output of the RM1x at an audio interface.

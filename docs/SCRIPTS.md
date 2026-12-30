@@ -39,6 +39,7 @@ environment variable `RM1X_PORT`. On Windows a MIDI port can only be used by one
 | `python -m rm1x check songs/first.txt` | check a file after changes |
 | `python -m rm1x export 12 -o song.mid` | MIDI file (format 0) for the RM1x; with `--gm` for everything else; `-s AABBCC` selects and repeats sections |
 | `python -m rm1x voices saw` | search in the voice list |
+| `python -m rm1x voices --sound dark,slow --like StringPd` | search by the measured sound, see [Finding voices](#finding-voices) |
 | `python -m rm1x listen 12 --audio Multiface --inputs 1,2` | measure the sound of every track, see [Measuring the sound](#measuring-the-sound) |
 | `python -m rm1x monitor` | show what the RM1x sends |
 
@@ -71,6 +72,25 @@ the VOICE submode. Single phrases can also be recorded directly:
 3. "no start message received": set MIDI control to OUT or IN/OUT. `monitor` shows if START arrives.
 4. For more accurate timing record slower, e.g. `--bpm 60`, and set the tempo afterwards.
 5. `--sync computer` is the other way round: the computer sends start and clock.
+
+## Finding voices
+
+All 654 voices of the banks 63/0-63/6 were measured with a real RM1x (`rm1x/sounds.json`): one note without effects, basses two octaves lower.
+
+    python -m rm1x voices --sound dark,slow,wide
+    python -m rm1x voices --like StringPd
+    python -m rm1x voices str --sound long
+
+| Words | |
+|---|---|
+| dark, medium, bright | brightness in relation to the played note |
+| fast, soft, slow | attack: below 30 ms, below 150 ms, longer |
+| short, decaying, long | what remains after 0.7 s while the key is held |
+| tonal, mixed, noisy | one clear note; chords, detuned or percussive sounds; noise and effects |
+| wide, ringing | stereo; still sounds after the key was released |
+
+The loudness in dB helps to select the volume of a track. All values are for one note and velocity: sequences, slow filter movements and other
+octaves can sound different. The words describe the sound, not its quality.
 
 ## Measuring the sound
 
@@ -153,7 +173,7 @@ Lead notes and chords which clash with the bass are adjusted automatically. Stab
 
 ## Files
 
-`rm1x/voices.json` contains the voice and drum lists of the Yamaha RM1x List Book. The notation, the
+`rm1x/voices.json` contains the voice and drum lists of the Yamaha RM1x List Book, `rm1x/sounds.json` the measured sound of the voices. The notation, the
 variation rules and most drum grids are taken from the [sid-generate skill](https://github.com/midibox/mios8/blob/master/apps/synthesizers/midibox_sid_v2/.claude/skills/sid-generate/SKILL.md) of MIDIbox SID V2.
 
 Tests: `python -m unittest discover tests`
