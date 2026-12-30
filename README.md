@@ -165,3 +165,10 @@ with the same number). All sequences and drum patterns are identical, only the s
 
 The voice list is taken from the Yamaha RM1x List Book. The riff notation, the variation rules and most drum grids come from
 the [sid-generate skill](https://github.com/midibox/mios8/blob/master/apps/synthesizers/midibox_sid_v2/.claude/skills/sid-generate/SKILL.md) of MIDIbox SID V2.
+
+## License
+
+- Code, skill and documentation: [MIT](LICENSE), Copyright (c) 2026 Thorsten Klose
+- Songs and MIDI files in the [songs/](songs/) folder: [CC BY 4.0](songs/LICENSE). You may use, change and share them, also
+  commercially, if you credit "Thorsten Klose", link to the license and mention your changes.
+- Songs which you generate yourself with this project are yours: no claim is made to them.
