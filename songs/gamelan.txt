@@ -1,0 +1,39 @@
+# Electro with interlocking melodies as in Balinese music (kotekan): lead and counter fill the gaps of each other.
+# The drums change from one kit to the other, one instrument after another.
+
+[Paper Volcano]
+number   = 33
+style    = electro
+key      = E0 phr
+bpm      = 112
+kit      = SynthKit
+second kit = SE Kit
+perc second kit = EFGH
+hats second kit = FGH
+snare second kit = GH
+kick second kit = H
+bass voice = BL Dist3
+lead voice = Gamelan1
+counter voice = BaliOrch
+pad voice  = WarmPad2
+bass     = 0! . . . 0 . . 0 . . 0! . . . 7 .
+bassfill = 0 . 10 7
+lead     = 12! . . 15 . . 19 . . 20! . . 19 . . 15
+leadfill = 22! . . 19
+lead slides = struck
+counter  = . 13 15 . 19! 20 . 19 15 . 12 13 . 15! 12 .
+counterfill = . 20 19 .
+pad      = 1 1 2 1
+echo     = 40
+snare echo = 30
+kick volume = 120
+kick second volume = 127
+snare volume = 127
+snare second volume = 122
+hats volume = 88
+hats second volume = 108
+perc volume = 124
+bass volume = 84
+lead volume = 96
+stab volume = 90
+pad volume = 50

@@ -173,6 +173,7 @@ pattern job 23 (Get Phrase), and the voices to select. That is manual work, abou
 | 21 | Banyan Signal | Goa, 145 BPM | [MIDI](songs/midi/banyan_signal_rm1x.mid) | [General MIDI](songs/midi/banyan_signal_gm.mid) |
 | 22 | Glass Observatory | Berlin school, 116 BPM | [MIDI](songs/midi/glass_observatory_rm1x.mid) | [General MIDI](songs/midi/glass_observatory_gm.mid) |
 | 32 | Lantern Mechanics | Deep techno with mallets, 120 BPM | [MIDI](songs/midi/lantern_mechanics_rm1x.mid) | [General MIDI](songs/midi/lantern_mechanics_gm.mid) |
+| 33 | Paper Volcano | Electro with gamelan, 112 BPM | [MIDI](songs/midi/paper_volcano_rm1x.mid) | [General MIDI](songs/midi/paper_volcano_gm.mid) |
 
 The General MIDI files use the standard sounds of your player, and sound different from the RM1x.
 Nine more songs without MIDI files are in [songs/first.txt](songs/first.txt), number 23 to 31.
