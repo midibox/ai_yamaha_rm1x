@@ -1,0 +1,30 @@
+# Voices selected by their measured sound (rm1x/sounds.json), mix balanced with "listen".
+
+# Deep techno with mallets: the kalimba plays groups of three steps against the four of the kick
+[Lantern Mechanics]
+number   = 32
+style    = minimal
+key      = D0 dor
+bpm      = 120
+swing    = 53
+kit      = AmbntKit
+bass voice = XP Bass
+lead voice = Vibes1
+counter voice = Kalimba2
+pad voice  = SynthPad
+bass     = 0! . . 0 . . 0 . . . 12 . 0 . . 10
+bassfill = 0 . 7 10
+lead     = 19 . . . . . 17 . . . . . 12 . . .
+leadfill = 14 . 12 .
+lead slides = struck
+counter  = 12! . . 7 . . 14! . . 12 . . 7 . . 10
+counterfill = 12 . 14 .
+pad      = 1 1 4 1
+echo     = 70
+snare echo = 30
+kick volume = 122
+snare volume = 116
+hats volume = 124
+perc volume = 124
+bass volume = 92
+pad volume = 58

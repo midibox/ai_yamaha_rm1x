@@ -34,6 +34,26 @@ copyright problems.
 You don't need to know the solution, or any technical terms: say what disturbs you, ask what is playing, or let Claude prepare
 several versions to choose from. The final song had not much in common with the first proposal.
 
+Claude can't hear the music, but it can **record the RM1x and measure the sound**, if the audio output is connected with your audio
+interface. This improves the results a lot:
+
+> **You:** is there a way you could listen to the audio results, analyze, and improve the sounds?\
+> *Claude asks for the audio inputs, records every track alone, and measures the loudness and the frequencies*\
+> **You:** the RM1x is connected to Analog 1/2\
+> *An effect sound was 27 dB below the mix, and hardly audible. Claude proposes a new mix, and plays both versions*\
+> **You:** it works, please do the next step\
+> *Claude measures all 654 voices of the RM1x, and from now on selects them by their sound instead of their names*\
+> **You:** the acid bassline sounds strange, is there a better option?\
+> *The measurement shows a slow start and little bass. Claude proposes three voices which are better in both*\
+> **You:** sounds better\
+> **You:** surprise me\
+> *Claude writes a new song, notices that hi-hats and percussion are 23 dB below the mix, and corrects this before it presents the song*\
+> **You:** very good!
+
+The last song is "Lantern Mechanics", number 32 of the [examples](#listen-to-the-examples). The table with the measured voices is part of this
+project, so you benefit from it without an audio connection. To measure your own songs see
+[Let Claude measure the sound](#optional-let-claude-measure-the-sound).
+
 ## Getting started
 
 You need Claude Code, Python 3.9 or newer (Windows: 3.11), and an RM1x whose MIDI IN **and** OUT are connected
@@ -95,8 +115,7 @@ with two inputs of your audio interface, Claude can record every track and measu
 3. You hear the tracks one after another. Then Claude shows the loudness of each track, and proposes changes.
 4. Compare the old and the new version, and decide by ear.
 
-This finds, for example, an effect which nobody can hear in the mix, or a second drum kit which is quieter than the first one. In the
-session above the measurement showed that an effect sound was 27 dB below the mix; now it is 12 dB louder. If something sounds good
+This finds, for example, an effect which nobody can hear in the mix, or a second drum kit which is quieter than the first one. If something sounds good
 or fits the style is still your decision. The recordings stay on your computer, and are not stored unless you ask for it.
 
 ## Recording a song into the RM1x
@@ -153,6 +172,7 @@ pattern job 23 (Get Phrase), and the voices to select. That is manual work, abou
 |---|---|---|---|---|
 | 21 | Banyan Signal | Goa, 145 BPM | [MIDI](songs/midi/banyan_signal_rm1x.mid) | [General MIDI](songs/midi/banyan_signal_gm.mid) |
 | 22 | Glass Observatory | Berlin school, 116 BPM | [MIDI](songs/midi/glass_observatory_rm1x.mid) | [General MIDI](songs/midi/glass_observatory_gm.mid) |
+| 32 | Lantern Mechanics | Deep techno with mallets, 120 BPM | [MIDI](songs/midi/lantern_mechanics_rm1x.mid) | [General MIDI](songs/midi/lantern_mechanics_gm.mid) |
 
 The General MIDI files use the standard sounds of your player, and sound different from the RM1x.
 Nine more songs without MIDI files are in [songs/first.txt](songs/first.txt), number 23 to 31.
