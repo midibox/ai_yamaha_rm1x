@@ -98,7 +98,7 @@ class Song:
     FIELDS = set('style key bpm swing kit bass bassfill lead leadfill stab pad counter counterfill echo drums number'.split() + ['lead octave', 'lead slides', 'lead filter']
                  + [f'{t} voice' for t in ('bass', 'lead', 'stab', 'pad', 'counter')]
                  + [f'{t} {k}' for t in TRACKS for k in ('volume', 'sections', 'echo')]
-                 + ['second kit'] + [f'{t} second kit' for t in TRACKS[:4]])
+                 + ['second kit'] + [f'{t} second {k}' for t in TRACKS[:4] for k in ('kit', 'volume')])
 
     def __init__(self, name, fields):
         self.name = name
@@ -141,6 +141,7 @@ class Song:
         self.lead_filter = int(self._number(f, 'lead filter', 0, -64, 63))
         self.legato = f.get('lead slides') != 'struck'
         self.volume = {t: int(self._number(f, f'{t} volume', MIX[t][0], 0, 127)) for t in TRACKS}
+        self.second_volume = {t: int(self._number(f, f'{t} second volume', self.volume[t], 0, 127)) for t in TRACKS[:4]}
         self.echo = self._number(f, 'echo', 44, 0, 127)
         # delay send of each track: its own value, or the default level scaled with the echo of the song
         self.sends = {t: int(self._number(f, f'{t} echo', clamp(MIX[t][3] * self.echo / 44), 0, 127)) for t in TRACKS}
@@ -440,6 +441,8 @@ class Song:
             parts += [(ch + 8, t, self.second_kit) for ch, t in enumerate(TRACKS[:4]) if self.second[t]]
         for ch, t, (msb, lsb, program, _) in parts:
             volume, (_, pan, reverb, _), delay = self.volume[t], MIX[t], self.sends[t]
+            if ch > 7:
+                volume = self.second_volume[t]
             cc = [(0, msb), (32, lsb), None, (7, volume), (10, pan), (11, 127), (1, 0), (91, reverb), (93, 0), (94, delay)]
             if t not in TRACKS[:4]:
                 cut, res = (self.st['cut'], self.st['res']) if t == 'bass' else (self.lead_filter if t == 'lead' else 0, 0)

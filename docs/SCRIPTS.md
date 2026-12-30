@@ -39,6 +39,7 @@ environment variable `RM1X_PORT`. On Windows a MIDI port can only be used by one
 | `python -m rm1x check songs/first.txt` | check a file after changes |
 | `python -m rm1x export 12 -o song.mid` | MIDI file (format 0) for the RM1x; with `--gm` for everything else; `-s AABBCC` selects and repeats sections |
 | `python -m rm1x voices saw` | search in the voice list |
+| `python -m rm1x listen 12 --audio Multiface --inputs 1,2` | measure the sound of every track, see [Measuring the sound](#measuring-the-sound) |
 | `python -m rm1x monitor` | show what the RM1x sends |
 
 `play` changes voices, filter and effect settings of the current pattern or song in the tone generator.
@@ -70,6 +71,23 @@ the VOICE submode. Single phrases can also be recorded directly:
 3. "no start message received": set MIDI control to OUT or IN/OUT. `monitor` shows if START arrives.
 4. For more accurate timing record slower, e.g. `--bpm 60`, and set the tempo afterwards.
 5. `--sync computer` is the other way round: the computer sends start and clock.
+
+## Measuring the sound
+
+Voice names don't tell how loud or bright a sound is. If the audio output of the RM1x is connected with an audio interface:
+
+    python -m pip install -r requirements-audio.txt
+    python -m rm1x listen 12 -s DH --audio Multiface --inputs 1,2
+
+`listen` plays the first two bars of every track alone, then all together, and records them. `--audio` is a part of the name of the
+interface (without it the names are shown), or set the environment variable `RM1X_AUDIO`. `-o folder` stores WAV files.
+
+- **loudness**: weighted similar to the human ear, in dB. Only the differences between the tracks are meaningful.
+- **centre**: half of the energy is below this frequency; **bass** is below 250 Hz, **treble** above 2 kHz.
+- **Hints**: tracks which are more than 20 dB below the mix, a second drum kit with another loudness, silence, overdrive.
+- Don't change the volume of the RM1x between two measurements which you want to compare.
+- macOS: the program which runs Python (Terminal, Visual Studio Code) needs the permission for the microphone, also for a line
+  input. Without it the recording contains only zeros.
 
 ## MIDI files
 
@@ -120,6 +138,7 @@ the VOICE submode. Single phrases can also be recorded directly:
 
 - **second kit**: another drum kit, on the MIDI channels 9-12. `<track>` second kit: the sections in which this track uses it,
   e.g. `second kit = SE Kit`, `perc second kit = EFGH`, `snare second kit = GH` for a slow change of the drum sounds.
+  `<track>` second volume: its volume with the second kit, if the kits are not equally loud.
 
 To play exactly what is written, without variations (see `songs/sid_v2_replicas.txt`):
 

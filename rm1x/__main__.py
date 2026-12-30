@@ -13,6 +13,7 @@
   python -m rm1x record 12                 --pattern D --track bass    one phrase into the Pattern mode
   python -m rm1x export 12                 -o song.mid MIDI file for the RM1x; --gm: for all other players
   python -m rm1x voices saw                           search in the voice list
+  python -m rm1x listen 12                 -s DH --audio Multiface --inputs 1,2    measure every track
   python -m rm1x monitor                              show received MIDI messages
 """
 import argparse
@@ -20,7 +21,7 @@ import os
 import sys
 import time
 
-from . import device, gm, live, smf
+from . import device, gm, listen, live, smf
 from .check import check
 from .device import DeviceError
 from .live import pick, select_tracks
@@ -253,6 +254,47 @@ def cmd_voices(o):
                 print(f'{bank}/{i:<4} {n}{extra}')
 
 
+def cmd_listen(o):
+    s = pick(load(o.file), o.song)
+    letters, tracks = (o.sections or 'DH').upper(), select_tracks(o.tracks)
+    if set(letters) - set(LETTERS):
+        raise SongError(f'sections "{letters}": expected letters of {LETTERS}')
+    try:
+        inputs = [int(x) for x in o.inputs.split(',')]
+    except ValueError:
+        inputs = []
+    if len(inputs) != 2 or min(inputs) < 1:
+        raise SongError('--inputs: two numbers expected, e.g. 1,2')
+    if live.status():
+        raise SongError('the live player is running, stop it first: cue --stop')
+    recorder, rows = listen.Recorder(o.audio, inputs), []
+    _, out = connect(o.port)
+    print(f'{s.name}, input {recorder.name} {o.inputs}. Levels in dB, only for comparison\n')
+    print('                peak  loudness   centre |  bass middle treble | right-left')
+
+    def report(letter, track, kit, x):
+        m = listen.measure(x)
+        rows.append((letter, track, kit, m))
+        print(f'{letter} {track or "MIX":6}{"kit 2" if kit == 2 else "":6}{m["peak"]:6.1f}{m["loud"]:10.1f}{m["centre"]:6} Hz |'
+              f'{m["low"]:6.1f}{m["mid"]:7.1f}{m["high"]:7.1f} |{m["balance"]:6.1f}', flush=True)
+        if o.output:
+            listen.write(o.output, s, letter, track, x)
+    try:
+        with recorder:
+            listen.record(s, letters, tracks, out, recorder, report)
+    except KeyboardInterrupt:
+        print()
+    finally:
+        device.silence(out)
+        time.sleep(0.1)
+        out.close()
+    print()
+    for h in listen.advice(rows) if rows and rows[-1][1] is None else []:
+        print('Hint:', h)
+    if recorder.faults:
+        print(f'Hint: {recorder.faults} gaps in the recording, measure again')
+
+
 def cmd_monitor(o):
     received, out = connect(o.port, need_input=True)
     names = {0xfa: 'START', 0xfb: 'CONTINUE', 0xfc: 'STOP'}
@@ -322,6 +364,12 @@ def main(argv=None):
     p.add_argument('--now', action='store_true', help='at the next bar instead of after the section')
     p.add_argument('--stop', action='store_true')
     command('status', cmd_status)
+    p = command('listen', cmd_listen, song=True, midi=True)
+    p.add_argument('-s', '--sections', help='sections to measure (default DH)')
+    p.add_argument('-t', '--tracks', help='e.g. bass,kick or -kick,hats (all except these)')
+    p.add_argument('--audio', default=os.environ.get('RM1X_AUDIO'), help='part of the name of the audio interface')
+    p.add_argument('--inputs', default='1,2', help='inputs which are connected with the RM1x (default 1,2)')
+    p.add_argument('-o', '--output', help='folder for WAV files of the tracks')
     p = command('record', cmd_record, song=True, midi=True)
     p.add_argument('--pattern', help='section A-H: record one phrase in the Pattern mode')
     p.add_argument('--track', help='track for --pattern')

@@ -10,7 +10,7 @@ import unittest
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 sys.path.insert(0, ROOT)
-from rm1x import device, gm, live, music, smf                                                        # noqa: E402
+from rm1x import device, gm, listen, live, music, smf                                                        # noqa: E402
 from rm1x.check import check                                                               # noqa: E402
 from rm1x.song import BAR, KITS, LETTERS, SECTION_BARS, STYLES, TRACKS, VOICES, Song, SongError, catalog, find_voice, load  # noqa: E402
 
@@ -178,6 +178,9 @@ class Songs(unittest.TestCase):
         self.assertIn(bytes([0xc9, 4]), s.setup())
         self.assertNotIn(bytes([0xc8, 4]), s.setup())
         self.assertTrue(all(e.data[1] in gm.DRUMS.values() for e in gm.arrangement(s)[0] if e.data[0] == 0x99))
+        loud = Song('x', fields(**dict(extra, **{'hats volume': '90', 'hats second volume': '120', 'snare volume': '95'}))).setup()
+        for m in (bytes([0xb2, 7, 90]), bytes([0xba, 7, 120]), bytes([0xb9, 7, 95])):
+            self.assertIn(m, loud)
         self.assertRaises(SongError, Song, 'x', fields(**{'snare second kit': 'GH'}))
         self.assertRaises(SongError, Song, 'x', fields(**dict(extra, **{'kick second kit': 'X'})))
 
@@ -296,6 +299,63 @@ class Songs(unittest.TestCase):
             else:
                 pos, count = pos + (2 if st & 0xf0 == 0xc0 else 3), count + 1
         self.assertEqual((tick, count), (bars * BAR, len(events)))
+
+
+def _numpy():
+    try:
+        import numpy
+        return numpy
+    except ImportError:
+        return None
+
+
+class Listen(unittest.TestCase):
+    @unittest.skipUnless(_numpy(), 'needs numpy')
+    def test_measure(self):
+        np = _numpy()
+        t = np.arange(44100) / 44100
+
+        def tone(f, a, right=1):
+            return np.stack([a * np.sin(2 * np.pi * f * t), right * a * np.sin(2 * np.pi * f * t)], 1)
+        m = listen.measure(tone(1000, .1))
+        self.assertAlmostEqual(m['peak'], -20, delta=.2)
+        self.assertAlmostEqual(m['loud'], -23, delta=1.5)
+        self.assertAlmostEqual(m['centre'], 1000, delta=2)
+        self.assertAlmostEqual(listen.measure(tone(1000, .2))['loud'] - m['loud'], 6, delta=.2)
+        self.assertAlmostEqual(listen.measure(tone(1000, .1, 2))['balance'], 6, delta=.2)
+        self.assertLess(listen.measure(tone(40, .1))['loud'], m['loud'] - 2)       # the ear is less sensitive for bass
+        self.assertGreater(listen.measure(tone(60, .1))['low'], listen.measure(tone(60, .1))['mid'] + 30)
+        self.assertLess(listen.measure(tone(1000, 0))['peak'], -100)
+
+    def test_advice(self):
+        def row(letter, track, loud, kit=1, peak=-20.):
+            return letter, track, kit, dict(loud=loud, peak=peak)
+        good = [row('D', 'kick', -30), row('D', 'hats', -40), row('D', None, -28), row('H', 'hats', -42, 2), row('H', None, -29)]
+        self.assertEqual(listen.advice(good), [])
+        hints = listen.advice([row('D', 'lead', -57), row('D', 'snare', -96, peak=-85), row('D', 'hats', -39), row('D', None, -29, peak=0),
+                               row('H', 'hats', -46, 2), row('H', None, -31)])
+        self.assertEqual(len(hints), 4)
+        for word, h in zip(('lead', 'silent', 'overdriven', 'second volume'), hints):
+            self.assertIn(word, h)
+
+    def test_record_plays_single_tracks_and_the_mix(self):
+        class Fake:
+            sent = []
+
+            def send(self, m):
+                self.sent.append(bytes(m))
+
+            def cut(self, a, b):
+                notes, self.sent[:] = {m[0] & 15 for m in self.sent if m[0] & 0xf0 == 0x90 and m[2]}, []
+                return notes
+        s = Song('x', fields(bpm=300, kit='SynthKit', **{'second kit': 'SE Kit', 'snare second kit': 'H'}))
+        f, tail = Fake(), listen.TAIL
+        try:
+            listen.TAIL = 0
+            rows = listen.record(s, 'H', ['kick', 'snare', 'bass'], f, f)
+        finally:
+            listen.TAIL = tail
+        self.assertEqual(rows, [('H', 'kick', 1, {0}), ('H', 'snare', 2, {9}), ('H', 'bass', 1, {4}), ('H', None, 1, {0, 4, 9})])
 
 
 class Sync(unittest.TestCase):

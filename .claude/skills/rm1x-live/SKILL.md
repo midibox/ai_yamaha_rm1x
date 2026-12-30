@@ -96,6 +96,20 @@ Work in small steps, one change per remark, and let the player run:
 
 Tracks: kick, snare, hats, perc, bass, lead, stab, pad. Search voices with `python -m rm1x voices <text>`.
 
+## Measuring the sound
+
+Offer it if the user is unsure about the mix, or if you guess volumes. It needs the audio output of the RM1x at an audio interface.
+
+1. Ask which inputs are used, and record only these. Install `requirements-audio.txt` into `.venv`, tell the user before.
+2. Stop the live player, then `python -m rm1x listen <song> -s DH --audio <name> --inputs 1,2`. Select sections which contain all
+   tracks. It takes about 6 seconds per track, and the user hears it: say so before.
+3. "Only digital silence" = no permission for the microphone (macOS). Only the user can change this. Don't look for a way around it.
+4. Unexpected results, especially silent tracks: measure again before you report them, it can be a fault of the measurement.
+5. Typical corrections: `<track> volume`, `<track> second volume`, accents. 6 dB are clearly audible. Volume 127 is the maximum: if it isn't
+   enough, lower the other tracks. Respect earlier wishes, e.g. a quiet bass.
+6. Write the corrected mix as a new version, measure it again, show before and after, and play both. The user decides: numbers
+   show levels and faults, not if it sounds good. Say "measured", never "heard".
+
 ## MIDI files
 
 For users who want to share a song, or have no RM1x. Create both, with the sections which the user liked:

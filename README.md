@@ -69,6 +69,7 @@ result by listening. Songs, styles, live player and MIDI export can be used agai
 | Playing | "without drums" - "only bass and kick" - "go to the break" - "only the peak" - "stop" |
 | Comparing | "play 12" - "three variations of this one" - "give me 3 versions of the drum sounds" - "next version" |
 | Experiments | "this one is private, don't publish it": the song is stored in the folder `private`, which git ignores |
+| Measuring | "measure this song and improve the mix" - see [below](#optional-let-claude-measure-the-sound) |
 | Sharing | "store it as MIDI file" |
 | Keeping it in the RM1x | "record this one" - see [Recording a song into the RM1x](#recording-a-song-into-the-rm1x) |
 
@@ -81,6 +82,21 @@ A song has eight sections with four bars, from the intro to the peak, and eight 
 bass, lead, chords or second melody, and pad. Every song is a short text in the folder `songs`, so nothing gets lost.
 
 If you name a known song or artist, Claude takes over the character (tempo, sounds, mood), and writes its own melodies and riffs.
+
+## Optional: let Claude measure the sound
+
+Claude selects sounds by their names, and can't hear if one of them is much too quiet. If you connect the audio output of the RM1x
+with two inputs of your audio interface, Claude can record every track and measure it:
+
+1. Say which inputs you use: **"the RM1x is connected to the inputs 1/2 of my interface, measure this song"**.
+2. Claude installs two more Python libraries into the project folder. On macOS allow the **microphone** for the program in which Claude
+   Code runs (System Settings, Privacy & Security, Microphone), and restart it. This is also required for line inputs.
+3. You hear the tracks one after another. Then Claude shows the loudness of each track, and proposes changes.
+4. Compare the old and the new version, and decide by ear.
+
+This finds, for example, an effect which nobody can hear in the mix, or a second drum kit which is quieter than the first one. In the
+session above the measurement showed that an effect sound was 27 dB below the mix; now it is 12 dB louder. If something sounds good
+or fits the style is still your decision. The recordings stay on your computer, and are not stored unless you ask for it.
 
 ## Recording a song into the RM1x
 
@@ -179,7 +195,8 @@ with the same number). All sequences and drum patterns are identical, only the s
 
 ## Good to know
 
-- Claude can't hear the result. Your description of what you like and don't like makes the difference.
+- Claude can't hear the result, at most [measure it](#optional-let-claude-measure-the-sound). Your description of what you like and don't like
+  makes the difference.
 - Playing changes the sounds and effects which are currently active in the RM1x, but stores nothing. Select another style
   or song to get your own settings back. Only recording replaces the content of the selected song.
 - Tested on macOS with a real RM1x. Windows and Linux should work, but are not tested yet.
